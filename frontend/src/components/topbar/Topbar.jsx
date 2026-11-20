@@ -1,6 +1,12 @@
+"use client";
+
+import { allRoles, setRole, useSession } from "@/lib/trabalhos/session";
+import { initialsOf } from "@/lib/trabalhos/seed";
 import styles from "./Topbar.module.css";
 
 export default function Topbar() {
+  const session = useSession();
+
   return (
     <header className={styles.topbar}>
       <div className={styles.status}>
@@ -12,8 +18,15 @@ export default function Topbar() {
         <label className={styles.profileLabel} htmlFor="view-profile">
           Ver como
         </label>
-        <select className={styles.profileSelect} defaultValue="Administrador" id="view-profile">
-          <option>Administrador</option>
+        <select
+          className={styles.profileSelect}
+          value={session.role}
+          id="view-profile"
+          onChange={(event) => setRole(event.target.value)}
+        >
+          {allRoles.map((role) => (
+            <option key={role}>{role}</option>
+          ))}
         </select>
 
         <div className={styles.notifications} aria-label="3 notificações não lidas">
@@ -31,8 +44,8 @@ export default function Topbar() {
           <span>3</span>
         </div>
 
-        <span className={styles.avatar} role="img" aria-label="Marta Silva">
-          MS
+        <span className={styles.avatar} role="img" aria-label={session.user}>
+          {initialsOf(session.user)}
         </span>
       </div>
     </header>

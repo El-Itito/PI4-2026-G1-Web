@@ -1,6 +1,6 @@
 # Lab Catarina Domingos — BackOffice
 
-Frontend do BackOffice do laboratório de prótese dentária, desenvolvido com Next.js, React e TypeScript. O projeto inclui a estrutura visual inicial do painel; ainda não está ligado a backend ou base de dados.
+Frontend do BackOffice do laboratório de prótese dentária, desenvolvido com Next.js e React. Inclui um dashboard em JavaScript/JSX com dados de demonstração; ainda não está ligado a backend ou base de dados.
 
 ## Iniciar em desenvolvimento
 
@@ -16,4 +16,5 @@ Abre [http://localhost:3000](http://localhost:3000) no navegador.
 ## Estrutura
 
 - `src/app/`: páginas e estilos globais.
-- `src/components/admin/`: layout reutilizável, barra lateral e barra superior.
+- `src/components/layout/`: layout geral da aplicação, barra lateral e barra superior.
+- `src/components/dashboard/`: dashboard em JSX, componente da data atual e CSS específico da página.

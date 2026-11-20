@@ -1,21 +1,26 @@
+"use client";
+
 import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { initialsOf } from "@/lib/trabalhos/seed";
+import { useSession } from "@/lib/trabalhos/session";
 import styles from "./Sidebar.module.css";
 
 const navigation = [
   { label: "Visão geral", href: "/", icon: "overview" },
-  { label: "Trabalhos", href: "#", icon: "work" },
-  { label: "Clientes", href: "#", icon: "clients" },
+  { label: "Trabalhos", href: "/trabalhos", icon: "work" },
+  { label: "Clientes", href: "/clientes", icon: "clients" },
   { label: "Funções", href: "#", icon: "roles" },
   { label: "Catálogos", href: "#", icon: "catalogs" },
 ];
 
-function NavigationIcon({ name }: { name: string }) {
+function NavigationIcon({ name }) {
   const commonProps = {
-    "aria-hidden": true as const,
+    "aria-hidden": true,
     fill: "none",
     stroke: "currentColor",
-    strokeLinecap: "round" as const,
-    strokeLinejoin: "round" as const,
+    strokeLinecap: "round",
+    strokeLinejoin: "round",
     strokeWidth: 1.7,
     viewBox: "0 0 24 24",
   };
@@ -64,6 +69,14 @@ function NavigationIcon({ name }: { name: string }) {
 }
 
 export default function Sidebar() {
+  const pathname = usePathname();
+  const session = useSession();
+  const items = navigation
+    .filter((item) => session.role === "Administrador" || item.href === "/" || item.href === "/trabalhos")
+    .map((item) =>
+      item.href === "/trabalhos" && session.role === "Cliente" ? { ...item, label: "Meus trabalhos" } : item,
+    );
+
   return (
     <aside className={styles.sidebar}>
       <Link className={styles.brand} href="/" aria-label="Lab Catarina Domingos - início">
@@ -75,17 +88,21 @@ export default function Sidebar() {
 
       <div className={styles.menuLabel}>MENU</div>
       <nav className={styles.navigation} aria-label="Navegação principal">
-        {navigation.map((item, index) => (
+        {items.map((item) => {
+          const isActive = item.href === "/" ? pathname === "/" : pathname === item.href || Boolean(pathname?.startsWith(`${item.href}/`));
+
+          return (
           <Link
-            className={`${styles.navigationLink} ${index === 0 ? styles.active : ""}`}
+            className={`${styles.navigationLink} ${isActive ? styles.active : ""}`}
             href={item.href}
-            aria-current={index === 0 ? "page" : undefined}
+            aria-current={isActive ? "page" : undefined}
             key={item.label}
           >
             <NavigationIcon name={item.icon} />
             <span>{item.label}</span>
           </Link>
-        ))}
+          );
+        })}
       </nav>
 
       <div className={styles.footer}>
@@ -104,11 +121,11 @@ export default function Sidebar() {
 
         <div className={styles.profile}>
           <span className={styles.avatar} aria-hidden="true">
-            MS
+            {initialsOf(session.user)}
           </span>
           <span className={styles.profileCopy}>
-            <strong>Marta Silva</strong>
-            <span>Administradora</span>
+            <strong>{session.user}</strong>
+            <span>{session.role === "Administrador" ? "Administradora" : session.role}</span>
           </span>
           <span className={styles.profileArrow} aria-hidden="true">
             ↗
