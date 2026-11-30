@@ -1,11 +1,19 @@
 "use client";
 
-import { allRoles, setRole, useSession } from "@/lib/trabalhos/session";
+import { useRouter } from "next/navigation";
+import { logout } from "@/lib/api/auth";
+import { useSession } from "@/lib/trabalhos/session";
 import { initialsOf } from "@/lib/trabalhos/seed";
 import styles from "./Topbar.module.css";
 
 export default function Topbar() {
   const session = useSession();
+  const router = useRouter();
+
+  const handleLogout = async () => {
+    await logout();
+    router.replace("/login");
+  };
 
   return (
     <header className={styles.topbar}>
@@ -15,19 +23,10 @@ export default function Topbar() {
       </div>
 
       <div className={styles.controls}>
-        <label className={styles.profileLabel} htmlFor="view-profile">
-          Ver como
-        </label>
-        <select
-          className={styles.profileSelect}
-          value={session.role}
-          id="view-profile"
-          onChange={(event) => setRole(event.target.value)}
-        >
-          {allRoles.map((role) => (
-            <option key={role}>{role}</option>
-          ))}
-        </select>
+        <span className={styles.profileLabel}>{session.role}</span>
+        <button className={styles.logout} type="button" onClick={handleLogout}>
+          Terminar sessão
+        </button>
 
         <div className={styles.notifications} aria-label="3 notificações não lidas">
           <svg

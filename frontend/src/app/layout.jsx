@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import AppLayout from "@/layout/AppLayout";
 import "@/styles/globals.css";
 
@@ -10,7 +11,9 @@ export default function RootLayout({ children }) {
   return (
     <html lang="pt-PT">
       <body>
-        <AppLayout>{children}</AppLayout>
+        <Suspense fallback={null}>
+          <AppLayout>{children}</AppLayout>
+        </Suspense>
       </body>
     </html>
   );

@@ -40,3 +40,37 @@
     padding-left: 16px;
   }
 }
+
+.bannerError,
+.bannerInfo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+  padding: 10px 14px;
+  border-radius: 8px;
+  font-size: 12px;
+}
+
+.bannerError {
+  border: 1px solid #e3b4ab;
+  background: #f8e9e6;
+  color: var(--color-danger);
+}
+
+.bannerError button {
+  min-height: 32px;
+  padding: 0 12px;
+  border: 1px solid currentColor;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font-weight: 600;
+}
+
+.bannerInfo {
+  border-left: 3px solid var(--color-accent);
+  background: #faf7f0;
+  color: var(--color-muted-strong);
+}

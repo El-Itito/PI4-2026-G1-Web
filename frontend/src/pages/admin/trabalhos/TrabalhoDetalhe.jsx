@@ -255,7 +255,7 @@ function Summary({ order, work, session }) {
 
 function Production({ order, work, session, onResult }) {
   const isClient = session.role === "Cliente";
-  const sequence = stagesForType(work.type);
+  const sequence = work.sequence?.length ? work.sequence : stagesForType(work.type);
   const stages = [...new Set([...sequence, ...work.done])];
   const finished = work.status === "Concluído";
   const started = work.assignee !== UNASSIGNED && !finished && work.status !== "Por aprovar";
@@ -341,8 +341,8 @@ function StageActions({ order, work, session, onResult }) {
 
   const isAdmin = session.role === "Administrador";
   const mine = work.assignee === session.user || isAdmin;
-  const sequence = stagesForType(work.type);
-  const available = stageNames.filter((name) => !work.done.includes(name));
+  const sequence = work.sequence?.length ? work.sequence : stagesForType(work.type);
+  const available = [...new Set([...sequence, ...stageNames])].filter((name) => !work.done.includes(name));
 
   if (work.status === "Por aprovar") return <><span className="td-eyebrow">ETAPA ATUAL</span><h2>Por aprovar</h2><p className="td-hint">Aceite o pedido para iniciar a produção.</p></>;
   if (work.status === "Concluído") return <><span className="td-eyebrow">ETAPA ATUAL</span><h2>Finalizado</h2><p className="td-hint">Todas as etapas deste trabalho foram concluídas.</p></>;

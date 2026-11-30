@@ -1,9 +1,10 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import { loadTrabalhos } from "@/lib/api/loaders";
 import { laboratoryUsers } from "./catalog";
 import { can, canEditNote, canEditOrder, canManageClients } from "./permissions";
-import { STORE_VERSION, aggregateStatus, createSeed, newId } from "./seed";
+import { aggregateStatus, newId } from "./seed";
 import type {
   ActivityItem,
   ClientRecord,
@@ -20,73 +21,81 @@ import type {
 } from "./types";
 
 /**
- * Armazenamento local temporário (localStorage). Todas as alterações passam
- * por estas funções, para que mais tarde sejam trocadas por chamadas à API.
+ * Dados do laboratório.
+ *
+ * As leituras vêm da API (`refreshTrabalhos`). As alterações feitas nas páginas
+ * ainda só são aplicadas em memória (modo de leitura): desaparecem ao
+ * recarregar, até serem ligadas aos endpoints de escrita da API.
  */
-const STORAGE_KEY = "lcd:trabalhos";
+export type LoadStatus = "idle" | "loading" | "ready" | "error";
+export type LoadMeta = { status: LoadStatus; error: string };
 
 let state: TrabalhosState | null = null;
+let meta: LoadMeta = { status: "idle", error: "" };
+const IDLE_META: LoadMeta = { status: "idle", error: "" };
 const listeners = new Set<() => void>();
-
-function load(): TrabalhosState {
-  try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (raw) {
-      const parsed = JSON.parse(raw) as TrabalhosState;
-      if (parsed.version === STORE_VERSION && Array.isArray(parsed.orders) && Array.isArray(parsed.clients)) return parsed;
-    }
-  } catch {
-    // armazenamento indisponível ou corrompido: recomeça com os dados iniciais
-  }
-  return createSeed();
-}
-
-function persist(next: TrabalhosState) {
-  try {
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
-  } catch {
-    // sem espaço ou bloqueado: mantém só em memória
-  }
-}
+let loading: Promise<void> | null = null;
 
 function emit() {
   listeners.forEach((listener) => listener());
 }
 
+function setMeta(status: LoadStatus, error = "") {
+  meta = { status, error };
+  emit();
+}
+
 function commit(next: TrabalhosState) {
   state = next;
-  persist(next);
   emit();
 }
 
 function subscribe(listener: () => void) {
   listeners.add(listener);
-  const onStorage = (event: StorageEvent) => {
-    if (event.key === STORAGE_KEY) {
-      state = load();
-      emit();
-    }
-  };
-  window.addEventListener("storage", onStorage);
   return () => {
     listeners.delete(listener);
-    window.removeEventListener("storage", onStorage);
   };
 }
 
+/** Estado atual; só deve ser chamado depois de os dados terem carregado. */
 function getSnapshot(): TrabalhosState {
-  if (!state) {
-    state = load();
-    persist(state);
-  }
+  if (!state) throw new Error("Os dados ainda não foram carregados.");
   return state;
 }
 
 const getServerSnapshot = () => null;
 
-/** `null` no servidor e na hidratação; depois os dados reais. */
+/** `null` enquanto carrega (ou sem sessão); depois os dados da API. */
 export function useTrabalhos(): TrabalhosState | null {
-  return useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
+  return useSyncExternalStore(subscribe, () => state, getServerSnapshot);
+}
+
+/** Estado do carregamento (para mostrar erros e o botão "tentar novamente"). */
+export function useTrabalhosStatus(): LoadMeta {
+  return useSyncExternalStore(subscribe, () => meta, () => IDLE_META);
+}
+
+/** (Re)carrega os dados da API. Pedidos repetidos partilham o mesmo carregamento. */
+export function refreshTrabalhos(): Promise<void> {
+  if (loading) return loading;
+  setMeta("loading");
+  loading = (async () => {
+    try {
+      state = (await loadTrabalhos()) as TrabalhosState;
+      setMeta("ready");
+    } catch (error) {
+      setMeta("error", error instanceof Error ? error.message : "Não foi possível carregar os dados.");
+    } finally {
+      loading = null;
+    }
+  })();
+  return loading;
+}
+
+/** Esquece os dados (ao terminar a sessão). */
+export function clearTrabalhos() {
+  state = null;
+  setMeta("idle");
 }
 
 export type ActionResult = { ok: true } | { ok: false; error: string };
@@ -621,8 +630,3 @@ export function updateClient(id: string, input: ClientInput, session: Session): 
   });
   return { ok: true };
 }
-
-export function resetTrabalhos() {
-  commit(createSeed());
-}
-

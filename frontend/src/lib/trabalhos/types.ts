@@ -4,10 +4,11 @@ export type Urgency = "normal" | "soon" | "overdue";
 export type Role = "Administrador" | "Colaborador" | "Cliente";
 export type Visibility = "Interno" | "Cliente";
 
-export type Session = { role: Role; user: string };
+export type Session = { role: Role; user: string; userId?: number | string; email?: string };
 
 export type Note = {
   id: string;
+  apiId?: number;
   author: string;
   at: string;
   editedAt?: string;
@@ -18,6 +19,7 @@ export type Note = {
 
 export type FileRef = {
   id: string;
+  apiId?: number;
   name: string;
   size: number;
   category: string;
@@ -37,6 +39,11 @@ export type StageDates = { start?: string; end?: string; planned?: string };
 
 export type SubWork = {
   id: string;
+  /** Identificador na API (trabalhos vindos da API). */
+  apiId?: number;
+  /** Sequência de etapas do tipo de trabalho, quando vem da API. */
+  sequence?: string[];
+  nature?: string;
   type: string;
   teeth: number[];
   material: string;
@@ -60,6 +67,7 @@ export type HistoryEvent = {
 
 export type Order = {
   id: string;
+  apiId?: number;
   client: string;
   dentist: string;
   patient: string;
@@ -98,6 +106,7 @@ export type Dentist = {
 
 export type ClientRecord = {
   id: string;
+  apiId?: number;
   name: string;
   type: string;
   nif: string;
