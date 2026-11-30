@@ -1,7 +1,7 @@
 "use client";
 
 import { Suspense, use } from "react";
-import TrabalhoDetalhe from "@/pages/admin/trabalhos/TrabalhoDetalhe";
+import TrabalhoDetalhe from "@/pages/trabalhos/TrabalhoDetalhe";
 
 function Detail({ params }) {
   const { id } = use(params);

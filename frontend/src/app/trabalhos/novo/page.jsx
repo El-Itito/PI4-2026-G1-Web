@@ -1,4 +1,4 @@
-import TrabalhoForm from "@/pages/admin/trabalhos/TrabalhoForm";
+import TrabalhoForm from "@/pages/trabalhos/TrabalhoForm";
 
 export default function NovoTrabalhoPage() {
   return <TrabalhoForm />;

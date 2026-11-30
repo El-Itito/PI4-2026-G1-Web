@@ -1,7 +1,7 @@
 "use client";
 
 import { Suspense, use } from "react";
-import TrabalhoForm from "@/pages/admin/trabalhos/TrabalhoForm";
+import TrabalhoForm from "@/pages/trabalhos/TrabalhoForm";
 
 function Edit({ params }) {
   const { id } = use(params);

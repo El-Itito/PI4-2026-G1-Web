@@ -1,4 +1,4 @@
-import Clientes from "@/pages/admin/clientes/Clientes";
+import Clientes from "@/pages/clientes/Clientes";
 
 export default function ClientesPage() {
   return <Clientes />;

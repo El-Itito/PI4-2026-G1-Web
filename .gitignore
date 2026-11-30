@@ -249,3 +249,11 @@ $RECYCLE.BIN/
 
 # End of https://www.toptal.com/developers/gitignore/api/react,node,visualstudiocode,linux,windows,macos
 
+
+# ---------------------------------------------------------------- Django (backend/)
+backend/.venv/
+backend/db.sqlite3
+backend/media/
+backend/staticfiles/
+__pycache__/
+*.py[cod]

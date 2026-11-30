@@ -1,6 +1,6 @@
 import { Suspense } from "react";
-import AppLayout from "@/layout/AppLayout";
-import "@/styles/globals.css";
+import AppLayout from "@/components/AppLayout";
+import "@/index.css";
 
 export const metadata = {
   title: "Lab Catarina Domingos | BackOffice",

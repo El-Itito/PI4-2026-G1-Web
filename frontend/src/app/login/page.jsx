@@ -1,4 +1,4 @@
-import Login from "@/pages/admin/login/Login";
+import Login from "@/pages/login/Login";
 
 export default function LoginPage() {
   return <Login />;

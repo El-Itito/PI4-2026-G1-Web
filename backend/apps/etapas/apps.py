@@ -1,0 +1,8 @@
+from django.apps import AppConfig
+
+
+class EtapasConfig(AppConfig):
+    default_auto_field = "django.db.models.BigAutoField"
+    name = "apps.etapas"
+    label = "etapas"
+    verbose_name = "Etapas"
