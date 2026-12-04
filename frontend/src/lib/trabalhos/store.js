@@ -1,6 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import { api } from "@/services/api";
 import { loadTrabalhos } from "@/services/loaders";
 import { laboratoryUsers } from "./catalog";
 import { can, canEditNote, canEditOrder, canManageClients } from "./permissions";
@@ -73,6 +74,82 @@ export function clearTrabalhos() {
   state = null;
   setMeta("idle");
 }
+
+// ------------------------------------------------------------ gravação na API
+// As ações aplicam-se logo no ecrã e são enviadas ao servidor (Django) por ordem.
+// Depois recarrega-se tudo do servidor: traz os ids reais e desfaz o que falhou.
+
+let notice = "";
+let queue = Promise.resolve();
+
+export function useSyncNotice() {
+  return useSyncExternalStore(subscribe, () => notice, () => "");
+}
+
+export function dismissSyncNotice() {
+  notice = "";
+  emit();
+}
+
+function persist(request) {
+  queue = queue.then(async () => {
+    try {
+      await request();
+    } catch (error) {
+      notice = error instanceof Error ? error.message : "Não foi possível guardar a alteração.";
+      emit();
+    }
+    try {
+      state = await loadTrabalhos();
+      emit();
+    } catch {
+      // se o recarregamento falhar, mantém o que está no ecrã
+    }
+  });
+}
+
+/** Envia o conteúdo dos ficheiros escolhidos (um pedido por categoria). */
+async function uploadFiles(apiId, files, visibility, category) {
+  const groups = new Map();
+  for (const file of files) {
+    if (!file.raw) continue;
+    const key = file.category ?? category ?? "";
+    groups.set(key, [...(groups.get(key) ?? []), file.raw]);
+  }
+  for (const [key, list] of groups) {
+    const form = new FormData();
+    list.forEach((raw) => form.append("files", raw));
+    form.append("category", key);
+    form.append("visibility", visibility);
+    await api(`/orders/${apiId}/files`, { method: "POST", body: form });
+  }
+}
+
+const digits = (id) => Number(String(id).replace(/\D/g, "")) || 0;
+const orderApiId = (orderId) => {
+  const order = state?.orders.find((item) => item.id === orderId);
+  return order?.apiId ?? digits(orderId);
+};
+const workApiId = (orderId, workId) => state?.orders.find((item) => item.id === orderId)?.subWorks.find((work) => work.id === workId)?.apiId;
+const workPayload = (work) => ({
+  id: work.id,
+  type: work.type,
+  teeth: work.teeth,
+  material: work.material,
+  color: work.color,
+  physicalMaterials: work.physicalMaterials ?? [],
+});
+const orderPayload = (data) => ({
+  client: data.client,
+  dentist: data.dentist,
+  patient: data.patient,
+  patientSex: data.patientSex,
+  patientAge: data.patientAge,
+  nature: data.nature,
+  appointment: data.appointment,
+  works: data.works.map(workPayload),
+  note: data.note,
+});
 
 const fail = (error) => ({ ok: false, error });
 const letter = (index) => String.fromCharCode(65 + index);
@@ -196,7 +273,9 @@ export function createOrder(input, session) {
       : [],
     files: (data.files ?? []).map((file) => ({
       id: newId("F"),
-      ...file,
+      name: file.name,
+      size: file.size,
+      category: file.category,
       visibility: "Cliente",
       uploadedBy: session.user,
       at: now,
@@ -207,11 +286,15 @@ export function createOrder(input, session) {
     orders: [order, ...current.orders],
     activity: [activityItem(session.user, "criou o trabalho", id), ...current.activity].slice(0, 30),
   });
+  persist(async () => {
+    const created = await api("/orders", { method: "POST", body: orderPayload(data) });
+    await uploadFiles(created.apiId, data.files ?? [], "Cliente");
+  });
   return { ok: true, id };
 }
 
 export function updateOrder(id, input, session) {
-  return applyToOrder(id, session, (order) => {
+  const result = applyToOrder(id, session, (order) => {
     if (!canEditOrder(session, order)) return fail("Sem permissão para editar este trabalho.");
     const data = { ...input, client: session.role === "Cliente" ? order.client : input.client };
     const error = validateInput(data);
@@ -258,11 +341,13 @@ export function updateOrder(id, input, session) {
       activity: "editou o trabalho",
     };
   });
+  if (result.ok) persist(() => api(`/orders/${orderApiId(id)}`, { method: "PATCH", body: orderPayload(input) }));
+  return result;
 }
 
 export function acceptOrder(id, deadline, session) {
   if (!can(session.role, "order.accept")) return fail("Só o administrador pode aceitar trabalhos.");
-  return applyToOrder(id, session, (order, now) => {
+  const result = applyToOrder(id, session, (order, now) => {
     if (order.status !== "Por aprovar") return fail("Este trabalho já foi aceite.");
     if (!deadline) return fail("Defina o prazo de execução para aceitar o trabalho.");
     if (deadline < now.slice(0, 10)) return fail("O prazo não pode estar no passado.");
@@ -281,13 +366,15 @@ export function acceptOrder(id, deadline, session) {
       activity: "aceitou o trabalho",
     };
   });
+  if (result.ok) persist(() => api(`/orders/${orderApiId(id)}/accept`, { method: "POST", body: { deadline } }));
+  return result;
 }
 
 // ---------------------------------------------------------------- produção
 
 export function assumeStage(orderId, workId, stage, session) {
   if (!can(session.role, "stage.work")) return fail("Sem permissão para assumir trabalhos.");
-  return applyToOrder(orderId, session, (order, now) => {
+  const result = applyToOrder(orderId, session, (order, now) => {
     const work = order.subWorks.find((item) => item.id === workId);
     if (!work) return fail("Trabalho não encontrado.");
     if (order.status === "Por aprovar") return fail("O trabalho ainda não foi aceite.");
@@ -308,6 +395,8 @@ export function assumeStage(orderId, workId, stage, session) {
       activity: `assumiu ${stage} em`,
     };
   });
+  if (result.ok) persist(() => api(`/works/${workApiId(orderId, workId)}/assume`, { method: "POST", body: { stage } }));
+  return result;
 }
 
 export function completeStage(
@@ -318,7 +407,7 @@ export function completeStage(
   note,
 ) {
   if (!can(session.role, "stage.work")) return fail("Sem permissão para executar etapas.");
-  return applyToOrder(orderId, session, (order, now) => {
+  const result = applyToOrder(orderId, session, (order, now) => {
     const work = order.subWorks.find((item) => item.id === workId);
     if (!work) return fail("Trabalho não encontrado.");
     if (work.status !== "Em produção") return fail("Só é possível concluir etapas de trabalhos em produção.");
@@ -361,11 +450,21 @@ export function completeStage(
       activity,
     };
   });
+  if (result.ok) {
+    const kind = outcome.kind === "hold" || outcome.kind === "finish" ? outcome.kind : "next";
+    persist(() =>
+      api(`/works/${workApiId(orderId, workId)}/complete`, {
+        method: "POST",
+        body: { kind, stage: outcome.stage, assignee: outcome.assignee, justification: outcome.justification, note },
+      }),
+    );
+  }
+  return result;
 }
 
 export function resumeWork(orderId, workId, session) {
   if (!can(session.role, "stage.work")) return fail("Sem permissão para retomar trabalhos.");
-  return applyToOrder(orderId, session, (order) => {
+  const result = applyToOrder(orderId, session, (order) => {
     const work = order.subWorks.find((item) => item.id === workId);
     if (!work || work.status !== "Em espera") return fail("Este trabalho não está em espera.");
     if (work.assignee !== session.user && session.role !== "Administrador") return fail("Só o responsável pode retomar este trabalho.");
@@ -375,16 +474,20 @@ export function resumeWork(orderId, workId, session) {
       activity: `retomou ${work.type} em`,
     };
   });
+  if (result.ok) persist(() => api(`/works/${workApiId(orderId, workId)}/resume`, { method: "POST", body: {} }));
+  return result;
 }
 
 export function setPlannedDate(orderId, workId, stage, date, session) {
   if (!can(session.role, "stage.work")) return fail("Sem permissão para planear etapas.");
-  return applyToOrder(orderId, session, (order) => ({
+  const result = applyToOrder(orderId, session, (order) => ({
     order: mapWork(order, workId, (item) => ({
       ...item,
       stageDates: { ...item.stageDates, [stage]: { ...item.stageDates[stage], planned: date || undefined } },
     })),
   }));
+  if (result.ok) persist(() => api(`/works/${workApiId(orderId, workId)}/planned`, { method: "POST", body: { stage, date } }));
+  return result;
 }
 
 // ---------------------------------------------------------------- notas e ficheiros
@@ -396,13 +499,22 @@ export function addNote(
 ) {
   if (!can(session.role, "note.write")) return fail("Sem permissão para criar notas.");
   if (!input.text.trim()) return fail("Escreva o texto da nota.");
-  return applyToOrder(orderId, session, (order, now) => ({
+  const result = applyToOrder(orderId, session, (order, now) => ({
     order: {
       ...order,
       notes: [...order.notes, { id: newId("N"), author: session.user, at: now, text: input.text.trim(), visibility: input.visibility, subWorkId: input.subWorkId }],
     },
     history: [historyEvent(session.user, input.visibility === "Cliente" ? "Adicionou uma nota partilhada com o cliente" : "Adicionou uma nota interna")],
   }));
+  if (result.ok) {
+    persist(() =>
+      api(`/orders/${orderApiId(orderId)}/notes`, {
+        method: "POST",
+        body: { text: input.text, visibility: input.visibility, workApiId: input.subWorkId ? workApiId(orderId, input.subWorkId) : undefined },
+      }),
+    );
+  }
+  return result;
 }
 
 export function editNote(
@@ -412,7 +524,8 @@ export function editNote(
   session,
 ) {
   if (!input.text.trim()) return fail("Escreva o texto da nota.");
-  return applyToOrder(orderId, session, (order, now) => {
+  const apiId = getSnapshot().orders.find((item) => item.id === orderId)?.notes.find((item) => item.id === noteId)?.apiId;
+  const result = applyToOrder(orderId, session, (order, now) => {
     const note = order.notes.find((item) => item.id === noteId);
     if (!note) return fail("Nota não encontrada.");
     if (!canEditNote(session, note.author)) return fail("Só pode editar as suas próprias notas.");
@@ -424,10 +537,13 @@ export function editNote(
       history: [historyEvent(session.user, "Editou uma nota")],
     };
   });
+  if (result.ok && apiId) persist(() => api(`/notes/${apiId}`, { method: "PATCH", body: { text: input.text, visibility: input.visibility } }));
+  return result;
 }
 
 export function deleteNote(orderId, noteId, session) {
-  return applyToOrder(orderId, session, (order) => {
+  const apiId = getSnapshot().orders.find((item) => item.id === orderId)?.notes.find((item) => item.id === noteId)?.apiId;
+  const result = applyToOrder(orderId, session, (order) => {
     const note = order.notes.find((item) => item.id === noteId);
     if (!note) return fail("Nota não encontrada.");
     if (!canEditNote(session, note.author)) return fail("Só pode eliminar as suas próprias notas.");
@@ -436,6 +552,8 @@ export function deleteNote(orderId, noteId, session) {
       history: [historyEvent(session.user, "Eliminou uma nota")],
     };
   });
+  if (result.ok && apiId) persist(() => api(`/notes/${apiId}`, { method: "DELETE", body: {} }));
+  return result;
 }
 
 export function addFiles(
@@ -446,7 +564,7 @@ export function addFiles(
 ) {
   if (!can(session.role, "file.upload")) return fail("Sem permissão para carregar ficheiros.");
   if (files.length === 0) return fail("Selecione pelo menos um ficheiro.");
-  return applyToOrder(orderId, session, (order, now) => {
+  const result = applyToOrder(orderId, session, (order, now) => {
     const added = files.map((file) => ({
       id: newId("F"),
       name: file.name,
@@ -462,6 +580,8 @@ export function addFiles(
       activity: `adicionou ${added.length === 1 ? "1 ficheiro a" : `${added.length} ficheiros a`}`,
     };
   });
+  if (result.ok) persist(() => uploadFiles(orderApiId(orderId), files, meta.visibility, meta.category));
+  return result;
 }
 
 /** NIF português: 9 dígitos e dígito de controlo (módulo 11). */
@@ -528,6 +648,7 @@ export function createClient(input, session) {
     clients: [client, ...current.clients],
     activity: [activityItem(session.user, `criou o cliente ${client.name}`), ...current.activity].slice(0, 30),
   });
+  persist(() => api("/clients", { method: "POST", body: input }));
   return { ok: true, id: client.id };
 }
 
@@ -549,5 +670,6 @@ export function updateClient(id, input, session) {
         : current.orders.map((order) => (order.client === existing.name ? { ...order, client: updated.name } : order)),
     activity: [activityItem(session.user, `atualizou o cliente ${updated.name}`), ...current.activity].slice(0, 30),
   });
+  persist(() => api(`/clients/${state?.clients.find((item) => item.id === id)?.apiId ?? digits(id)}`, { method: "PATCH", body: input }));
   return { ok: true };
 }

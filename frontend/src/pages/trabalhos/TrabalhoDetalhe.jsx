@@ -545,7 +545,7 @@ function NotesAndFiles({ order, session, onResult }) {
                 type="file"
                 multiple
                 accept=".stl,.jpg,.jpeg,.png,.pdf,.zip"
-                onChange={(event) => setPicked(Array.from(event.target.files ?? []).map((file) => ({ name: file.name, size: file.size })))}
+                onChange={(event) => setPicked(Array.from(event.target.files ?? []).map((file) => ({ name: file.name, size: file.size, raw: file })))}
               />
             </label>
             <div className="td-grid">
@@ -561,7 +561,6 @@ function NotesAndFiles({ order, session, onResult }) {
                 </select>
               </label>
             </div>
-            <small className="td-hint">Neste protótipo guarda-se apenas o registo dos ficheiros, não o conteúdo.</small>
             <button
               className="td-button td-button--primary"
               disabled={picked.length === 0}
@@ -584,6 +583,7 @@ function NotesAndFiles({ order, session, onResult }) {
               <strong>{file.name}</strong>
               <small>{file.category} · {formatSize(file.size)} · {file.visibility === "Interno" ? "Interno" : "Partilhado"} · {file.uploadedBy}</small>
             </p>
+            {file.apiId && <a href={`/api/files/${file.apiId}`} download>Descarregar</a>}
           </div>
         ))}
       </Panel>

@@ -32,11 +32,12 @@ function messageFrom(status, data) {
  * lança `ApiError` quando o estado não é 2xx.
  */
 export async function api(path, { method = "GET", body, signal } = {}) {
+  const isForm = typeof FormData !== "undefined" && body instanceof FormData;
   const hasBody = body !== undefined;
   const response = await fetch(`/api${path}`, {
     method,
-    headers: hasBody ? { "Content-Type": "application/json" } : undefined,
-    body: hasBody ? JSON.stringify(body) : undefined,
+    headers: hasBody && !isForm ? { "Content-Type": "application/json" } : undefined,
+    body: hasBody ? (isForm ? body : JSON.stringify(body)) : undefined,
     credentials: "same-origin",
     cache: "no-store",
     signal,

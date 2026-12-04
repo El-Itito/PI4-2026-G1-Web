@@ -371,7 +371,7 @@ function FormBody({ order, clients }) {
                         multiple
                         accept=".stl,.jpg,.jpeg,.png,.pdf,.zip"
                         onChange={(event) => {
-                          const picked = Array.from(event.target.files ?? []).map((file) => ({ name: file.name, size: file.size, category: fileCategory }));
+                          const picked = Array.from(event.target.files ?? []).map((file) => ({ name: file.name, size: file.size, category: fileCategory, raw: file }));
                           setPickedFiles((current) => [...current, ...picked.filter((file) => !current.some((item) => item.name === file.name))]);
                           event.target.value = "";
                         }}
