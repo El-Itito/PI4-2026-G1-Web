@@ -1,0 +1,8 @@
+.venv/
+.git/
+__pycache__/
+*.py[cod]
+db.sqlite3
+staticfiles/
+client/node_modules/
+client/dist/

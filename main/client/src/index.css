@@ -104,7 +104,7 @@ h1, h2, .brand { font-family: "Manrope", sans-serif; }
 .public-footer { min-height: 180px; background: #11110f; color: white; padding: 42px clamp(24px, 7vw, 110px); display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 40px; }
 .public-footer > p { color: #77776f; font-size: 9px; }.public-footer > div { display: flex; gap: 22px; }.public-footer > small { grid-column: 1 / -1; border-top: 1px solid #2c2c28; padding-top: 16px; color: #5f5f59; font-size: 8px; }
 .login-page { min-height: 100vh; display: grid; grid-template-columns: minmax(420px, .9fr) minmax(480px, 1.1fr); background: white; }
-.login-visual { padding: 42px clamp(30px, 6vw, 82px); display: flex; flex-direction: column; color: white; background: linear-gradient(rgba(20,20,17,.84), rgba(20,20,17,.94)), url("/assets/dental-laboratory-hero.jpg") center/cover; }
+.login-visual { padding: 42px clamp(30px, 6vw, 82px); display: flex; flex-direction: column; color: white; background: linear-gradient(rgba(20,20,17,.84), rgba(20,20,17,.94)), url("/static/assets/dental-laboratory-hero.jpg") center/cover; }
 .login-visual__content { margin-block: auto; max-width: 560px; }
 .login-visual h1 { font-size: clamp(38px, 4.7vw, 65px); line-height: 1.04; letter-spacing: -.05em; margin-top: 22px; }
 .login-visual__content > p { color: #aaa9a1; font-size: 13px; line-height: 1.7; margin-top: 20px; }
