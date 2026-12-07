@@ -38,6 +38,7 @@ INSTALLED_APPS = [
     "apps.trabalhos",
     "apps.etapas",
     "apps.mensagens",
+    "apps.api",
     "apps.dashboard",
     "apps.colaboradores",
 ]

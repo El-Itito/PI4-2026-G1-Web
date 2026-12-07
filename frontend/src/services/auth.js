@@ -1,7 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { api, ApiError, UNAUTHORIZED_EVENT } from "./client";
+import { api, ApiError, UNAUTHORIZED_EVENT } from "./api";
 
 /**
  * Sessão do utilizador autenticado.

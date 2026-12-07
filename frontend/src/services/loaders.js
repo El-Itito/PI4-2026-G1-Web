@@ -1,4 +1,5 @@
-import { api, ApiError } from "./client";
+import { api, ApiError } from "./api";
+import { colors, laboratoryUsers, materials, workTypes } from "@/lib/trabalhos/catalog";
 
 /**
  * Carrega as listas da API do laboratório e converte-as para o modelo que as
@@ -330,5 +331,13 @@ export function buildState(raw) {
 
 /** Carrega tudo da API e devolve o estado pronto para as páginas. */
 export async function loadTrabalhos() {
-  return buildState(await loadRaw());
+  // O Django já devolve o estado pronto, filtrado pelo perfil de quem está autenticado.
+  // (loadRaw/buildState ficam para a API antiga em Express.)
+  const state = await api("/state");
+  // Os formulários usam estas listas: passam a ser as do servidor.
+  const lists = { workTypes, materials, colors, laboratoryUsers };
+  for (const [key, list] of Object.entries(lists)) {
+    if (state.catalogs?.[key]?.length) list.splice(0, list.length, ...state.catalogs[key]);
+  }
+  return state;
 }

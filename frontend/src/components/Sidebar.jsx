@@ -10,8 +10,8 @@ const navigation = [
   { label: "Visão geral", href: "/", icon: "overview" },
   { label: "Trabalhos", href: "/trabalhos", icon: "work" },
   { label: "Clientes", href: "/clientes", icon: "clients" },
-  { label: "Funções", href: "#", icon: "roles" },
-  { label: "Catálogos", href: "#", icon: "catalogs" },
+  { label: "Colaboradores", href: "/colaboradores", icon: "roles" },
+  { label: "Materiais", href: "/materiais", icon: "catalogs" },
 ];
 
 function NavigationIcon({ name }) {

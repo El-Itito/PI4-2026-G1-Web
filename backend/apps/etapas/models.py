@@ -58,3 +58,19 @@ class StageRecord(models.Model):
 
     def __str__(self):
         return f"{self.work} · {self.stage}"
+
+
+class PlannedStage(models.Model):
+    """Data prevista para uma etapa de um trabalho."""
+
+    work = models.ForeignKey("trabalhos.Work", on_delete=models.CASCADE, related_name="planned_stages")
+    stage = models.ForeignKey(Stage, on_delete=models.CASCADE, related_name="planned")
+    date = models.DateField("data prevista")
+
+    class Meta:
+        verbose_name = "data prevista de etapa"
+        verbose_name_plural = "datas previstas de etapas"
+        unique_together = [("work", "stage")]
+
+    def __str__(self):
+        return f"{self.work} · {self.stage} · {self.date}"

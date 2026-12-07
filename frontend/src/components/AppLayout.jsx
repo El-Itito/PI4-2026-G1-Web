@@ -3,7 +3,7 @@
 import { Suspense, useEffect } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { useAuth } from "@/services/auth";
-import { clearTrabalhos, refreshTrabalhos, useTrabalhosStatus } from "@/lib/trabalhos/store";
+import { clearTrabalhos, dismissSyncNotice, refreshTrabalhos, useSyncNotice, useTrabalhosStatus } from "@/lib/trabalhos/store";
 import Sidebar from "./Sidebar";
 import Topbar from "./Topbar";
 import styles from "./AppLayout.module.css";
@@ -16,6 +16,7 @@ export default function AppLayout({ children }) {
   const auth = useAuth();
   const isPublic = PUBLIC_ROUTES.includes(pathname ?? "");
   const load = useTrabalhosStatus();
+  const notice = useSyncNotice();
 
   // Depois do login carrega os dados da API; ao sair, esquece-os.
   useEffect(() => {
@@ -52,9 +53,12 @@ export default function AppLayout({ children }) {
               </button>
             </div>
           )}
-          {load.status === "ready" && (
-            <div className={styles.bannerInfo} role="status">
-              Dados lidos da API. As alterações feitas nesta fase ainda não são guardadas e desaparecem ao recarregar.
+          {notice && (
+            <div className={styles.bannerError} role="alert">
+              <span>Não foi possível guardar: {notice}</span>
+              <button type="button" onClick={dismissSyncNotice}>
+                Fechar
+              </button>
             </div>
           )}
           {children}

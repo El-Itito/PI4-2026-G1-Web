@@ -1,11 +1,11 @@
 /**
- * Proxy para a API do laboratório.
+ * Proxy para a API do laboratório (Django, em backend/).
  *
  * O browser não consegue chamar a API diretamente (não envia cabeçalhos CORS e
  * o cookie de sessão é de outro site). Por isso o frontend fala só com este
  * servidor (`/api/...`), que reencaminha o pedido e devolve a resposta.
  */
-const API_URL = process.env.API_URL ?? "https://pi4-2026-g1-api.onrender.com";
+const API_URL = process.env.API_URL ?? "http://127.0.0.1:8000/api";
 
 // O alojamento gratuito pode demorar até ~1 minuto a "acordar".
 const TIMEOUT_MS = 90_000;
@@ -71,6 +71,8 @@ async function proxy(request, { params }) {
   const responseHeaders = new Headers();
   const contentType = upstream.headers.get("content-type");
   if (contentType) responseHeaders.set("content-type", contentType);
+  const disposition = upstream.headers.get("content-disposition");
+  if (disposition) responseHeaders.set("content-disposition", disposition);
   for (const cookie of upstream.headers.getSetCookie()) {
     responseHeaders.append("set-cookie", normaliseCookie(cookie, isHttps));
   }
