@@ -1,0 +1,67 @@
+{% load static %}<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Backoffice{% endblock %} | Lab Catarina Domingos</title>
+  <link rel="icon" href="{% static 'lab/favicon.ico' %}">
+  <link rel="stylesheet" href="{% static 'lab/css/globals.css' %}">
+  <link rel="stylesheet" href="{% static 'lab/css/sidebar.css' %}">
+  <link rel="stylesheet" href="{% static 'lab/css/topbar.css' %}">
+  <link rel="stylesheet" href="{% static 'lab/css/layout.css' %}">
+  <link rel="stylesheet" href="{% static 'lab/css/dashboard.css' %}">
+  <link rel="stylesheet" href="{% static 'lab/css/trabalhos.css' %}">
+  <link rel="stylesheet" href="{% static 'lab/css/detalhe.css' %}">
+  <link rel="stylesheet" href="{% static 'lab/css/clientes.css' %}">
+  {% block head %}{% endblock %}
+</head>
+<body>
+<div class="ly-layout">
+  <aside class="sb-sidebar">
+    <a class="sb-brand" href="{% url 'dashboard' %}" aria-label="Lab Catarina Domingos - início">
+      <span class="sb-brandMonogram" aria-hidden="true">LCD</span>
+      <span class="sb-brandName">Lab Catarina Domingos</span>
+    </a>
+    <div class="sb-menuLabel">MENU</div>
+    <nav class="sb-navigation" aria-label="Navegação principal">
+      {% for key, label, url, icon in nav_items %}
+        <a class="sb-navigationLink{% if key == nav_section %} sb-active{% endif %}" href="{{ url }}"{% if key == nav_section %} aria-current="page"{% endif %}>
+          {% include "lab/_icon.html" with name=icon %}
+          <span>{{ label }}</span>
+        </a>
+      {% endfor %}
+    </nav>
+    <div class="sb-footer">
+      <div class="sb-helpCard">
+        <span class="sb-helpIcon" aria-hidden="true">?</span>
+        <span class="sb-helpCopy"><strong>Precisa de ajuda?</strong><span>Consulte o guia da plataforma</span></span>
+        <span class="sb-helpArrow" aria-hidden="true">↗</span>
+      </div>
+      <div class="sb-profile">
+        <span class="sb-avatar" aria-hidden="true">{{ request.user.initials }}</span>
+        <span class="sb-profileCopy"><strong>{{ request.user.name }}</strong><span>{{ request.user.get_account_type_display }}</span></span>
+        <span class="sb-profileArrow" aria-hidden="true">↗</span>
+      </div>
+    </div>
+  </aside>
+
+  <div class="ly-workspace">
+    <header class="tb-topbar">
+      <div class="tb-status"><span class="tb-statusDot" aria-hidden="true"></span><span>Operação atualizada</span></div>
+      <div class="tb-controls">
+        <span class="tb-profileLabel">{{ request.user.get_account_type_display }}</span>
+        <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="tb-logout" type="submit">Terminar sessão</button></form>
+        <span class="tb-avatar" role="img" aria-label="{{ request.user.name }}">{{ request.user.initials }}</span>
+      </div>
+    </header>
+    <main class="ly-content">
+      {% for message in messages %}
+        <div class="{% if message.tags == 'error' %}ly-bannerError{% else %}ly-bannerInfo{% endif %}" role="{% if message.tags == 'error' %}alert{% else %}status{% endif %}">{{ message }}</div>
+      {% endfor %}
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+</div>
+{% block scripts %}{% endblock %}
+</body>
+</html>

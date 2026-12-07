@@ -1,0 +1,58 @@
+{% extends "lab/base.html" %}
+{% load static %}
+{% block title %}{% if client %}Editar cliente{% else %}Adicionar cliente{% endif %}{% endblock %}
+{% block content %}
+<div class="td-page">
+  <a class="td-back" href="{% if client %}{% url 'client_detail' client.pk %}{% else %}{% url 'client_list' %}{% endif %}">← Cancelar</a>
+  <header class="cl-header"><div><span class="td-eyebrow">ADMINISTRAÇÃO</span><h1>{% if client %}Editar cliente{% else %}Adicionar cliente{% endif %}</h1><p>{% if client %}Atualize os dados da entidade.{% else %}Registe os dados da nova entidade.{% endif %}</p></div></header>
+  {% if errors %}<div class="td-errors" role="alert">{% for e in errors %}<div>{{ e }}</div>{% endfor %}</div>{% endif %}
+  <form class="td-panel td-card" method="post" novalidate>
+    {% csrf_token %}
+    <div class="td-grid">
+      <label class="td-field"><span class="td-label">Nome da entidade *</span><input class="td-input" name="name" value="{{ v.name }}" placeholder="Ex.: Clínica Horizonte" required></label>
+      <label class="td-field"><span class="td-label">Tipo de cliente</span><select class="td-input" name="client_type">{% for val, l in types %}<option value="{{ val }}"{% if v.type == val %} selected{% endif %}>{{ l }}</option>{% endfor %}</select></label>
+      <label class="td-field"><span class="td-label">NIF *</span><input class="td-input" name="nif" value="{{ v.nif }}" placeholder="000000000" inputmode="numeric" required></label>
+      <label class="td-field"><span class="td-label">Email principal *</span><input class="td-input" type="email" name="email" value="{{ v.email }}" placeholder="geral@clinica.pt" required></label>
+      <label class="td-field"><span class="td-label">Telefone</span><input class="td-input" name="phone" value="{{ v.phone }}" placeholder="+351 210 000 000"></label>
+      <label class="td-field"><span class="td-label">Estado da conta</span><select class="td-input" name="status">{% for val, l in statuses %}<option value="{{ val }}"{% if v.status == val %} selected{% endif %}>{{ l }}</option>{% endfor %}</select></label>
+    </div>
+    <label class="td-field"><span class="td-label">Morada</span><input class="td-input" name="address" value="{{ v.address }}" placeholder="Rua, número, código postal e localidade"></label>
+    {% if not client %}
+    <label class="td-field"><span class="td-label">Palavra-passe inicial (opcional)</span><input class="td-input" type="password" name="password" autocomplete="new-password" placeholder="Se vazio, é enviado um email para a definir"></label>
+    {% endif %}
+    <p class="cl-notice"><strong>Verificação de acesso</strong>Contas &ldquo;Por verificar&rdquo; ou &ldquo;Inativo&rdquo; não entram na plataforma nem recebem novos pedidos até serem ativadas.</p>
+
+    <div class="cl-dentists-head">
+      <div><h3 class="cl-subtitle">Médicos dentistas</h3><small class="td-hint">Cada médico tem conta própria e aparece na escolha do médico ao criar um trabalho.</small></div>
+      <button type="button" class="td-button td-button--secondary" id="add-dentist">+ Adicionar médico</button>
+    </div>
+    <div id="dentists">
+      {% for d in dentists %}
+      <div class="cl-dentist-row">
+        <span>{{ forloop.counter }}</span>
+        <div class="cl-dentist-fields">
+          <input type="hidden" name="dentist_id" value="{{ d.id }}">
+          <label class="td-field"><span class="td-label">Nome *</span><input class="td-input" name="dentist_name" value="{{ d.name }}" placeholder="Dr. Pedro Alves"></label>
+          <label class="td-field"><span class="td-label">Email *</span><input class="td-input" type="email" name="dentist_email" value="{{ d.email }}"></label>
+          <label class="td-field"><span class="td-label">Telefone</span><input class="td-input" name="dentist_phone" value="{{ d.phone }}"></label>
+        </div>
+        <button type="button" class="js-remove" aria-label="Remover médico">×</button>
+      </div>
+      {% endfor %}
+    </div>
+    <div class="cl-modal-actions"><a class="td-button td-button--secondary" href="{% if client %}{% url 'client_detail' client.pk %}{% else %}{% url 'client_list' %}{% endif %}">Cancelar</a><button class="td-button td-button--primary" type="submit">{% if client %}Guardar alterações{% else %}Criar cliente{% endif %}</button></div>
+  </form>
+</div>
+<template id="dentist-template">
+  <div class="cl-dentist-row"><span></span>
+    <div class="cl-dentist-fields">
+      <input type="hidden" name="dentist_id" value="">
+      <label class="td-field"><span class="td-label">Nome *</span><input class="td-input" name="dentist_name" placeholder="Dr. Pedro Alves"></label>
+      <label class="td-field"><span class="td-label">Email *</span><input class="td-input" type="email" name="dentist_email"></label>
+      <label class="td-field"><span class="td-label">Telefone</span><input class="td-input" name="dentist_phone"></label>
+    </div>
+    <button type="button" class="js-remove" aria-label="Remover médico">×</button>
+  </div>
+</template>
+{% endblock %}
+{% block scripts %}<script src="{% static 'lab/js/client_form.js' %}"></script>{% endblock %}
