@@ -141,12 +141,3 @@ export function formatSize(bytes) {
   if (bytes >= 1_000_000) return `${(bytes / 1_000_000).toFixed(1).replace(".", ",")} MB`;
   return `${Math.max(1, Math.round(bytes / 1000))} KB`;
 }
-
-/**
- * O Next.js trata tudo o que está em `src/pages/` como rota (Pages Router) e
- * exige um `export default`. Este ficheiro só contém componentes partilhados,
- * por isso a rota que cria fica vazia.
- */
-export default function TrabalhoUiRoute() {
-  return null;
-}

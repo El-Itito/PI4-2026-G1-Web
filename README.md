@@ -8,7 +8,7 @@ funções e permissões, e catálogos.
 
 ```
 .
-├── frontend/     Interface em React/Next.js (páginas, componentes e serviços de ligação à API)
+├── frontend/     Interface em React com Vite (páginas, componentes e serviços de ligação à API)
 ├── backend/      Aplicação Django (apps/, config/, manage.py) — a que está em uso
 ├── arquivo/      Material antigo, só para consulta
 └── README.md
@@ -33,16 +33,15 @@ python3.12 -m venv .venv
 ./.venv/bin/python manage.py runserver 8000      # http://localhost:8000
 ```
 
-### Frontend (React/Next.js)
+### Frontend (React com Vite)
 
 ```bash
 cd frontend
 npm install
-npm run dev -- -p 3100                           # http://localhost:3100
+npm run dev                                      # http://localhost:3100
 ```
 
-Atenção: o código do `frontend/` está ligado à API Express do Render (`frontend/src/services/`), e **ainda não** ao
-Django. Enquanto isso não for feito, as páginas servidas pelo Django (`backend/`) são a interface completa.
+O `frontend/` liga-se ao Django (`backend/apps/api`), por isso o backend tem de estar a correr.
 
 ## Perfis
 

@@ -1,5 +1,3 @@
-"use client";
-
 import { useAuth } from "@/services/auth";
 
 /** Sem sessão (ou ainda a carregar): sem trabalhos nem permissões. */

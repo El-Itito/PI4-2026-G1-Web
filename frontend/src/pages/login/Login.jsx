@@ -1,7 +1,5 @@
-"use client";
-
 import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useNavigate } from "react-router-dom";
 import { login } from "@/services/auth";
 import "./Login.css";
 
@@ -11,7 +9,7 @@ function friendlyError(error) {
 }
 
 export default function Login() {
-  const router = useRouter();
+  const navigate = useNavigate();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [submitted, setSubmitted] = useState(false);
@@ -40,7 +38,7 @@ export default function Login() {
     setLoading(true);
     try {
       await login(email, password);
-      router.replace("/");
+      navigate("/", { replace: true });
     } catch (caught) {
       setError(friendlyError(caught));
       setLoading(false);

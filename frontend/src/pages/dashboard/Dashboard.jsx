@@ -1,7 +1,5 @@
-"use client";
-
 import { useState } from "react";
-import Link from "next/link";
+import { Link } from "react-router-dom";
 import CurrentDate from "./CurrentDate";
 import "./Dashboard.css";
 import { useNow } from "@/lib/trabalhos/clock";
@@ -94,7 +92,7 @@ function SectionHeading({ eyebrow, title, action, count }) {
         <h2 className="ui-section-title">{title}</h2>
       </div>
       {action ? (
-        <Link className="ui-link" href={action.href}>
+        <Link className="ui-link" to={action.href}>
           {action.label} <span aria-hidden="true">→</span>
         </Link>
       ) : count ? (
@@ -185,7 +183,7 @@ function PendingRow({ order, now, session }) {
         </div>
       ) : (
         <div className="pendingActions">
-          <Link className="ui-button ui-button-secondary" href={`/trabalhos/${order.id}`}>
+          <Link className="ui-button ui-button-secondary" to={`/trabalhos/${order.id}`}>
             Ver detalhe
           </Link>
           <button className="ui-button ui-button-primary" type="button" onClick={startAccepting}>
@@ -230,7 +228,7 @@ function MyWork({ mine, now }) {
             <li className="workListItem" key={work.id}>
               <Link
                 className="workListLink"
-                href={`/trabalhos/${order.id}`}
+                to={`/trabalhos/${order.id}`}
                 aria-label={`Ver trabalho ${order.id}, ${order.patient}`}
               >
                 <span className="workListIdentity">
@@ -269,7 +267,7 @@ function PriorityAppointments({ watch, now }) {
             <li className="priorityItem" key={order.id}>
               <div className="priorityTopline">
                 <strong>
-                  <Link href={`/trabalhos/${order.id}`}>{order.patient}</Link>
+                  <Link to={`/trabalhos/${order.id}`}>{order.patient}</Link>
                 </strong>
                 <span className="appointment">{formatAppointment(order.appointmentAt, new Date(now))}</span>
               </div>
@@ -305,7 +303,7 @@ function RecentActivity({ activity, now }) {
                   {item.orderId ? (
                     <>
                       {" "}
-                      <Link href={`/trabalhos/${item.orderId}`}>
+                      <Link to={`/trabalhos/${item.orderId}`}>
                         <strong>{item.orderId}</strong>
                       </Link>
                     </>
@@ -358,7 +356,7 @@ export default function Dashboard() {
           <p>Aqui está o ponto de situação do laboratório hoje.</p>
         </div>
         {can(session.role, "order.create") ? (
-          <Link className="ui-button ui-button-primary" href="/trabalhos/novo">
+          <Link className="ui-button ui-button-primary" to="/trabalhos/novo">
             <span aria-hidden="true">+</span>
             {isClient ? "Pedir trabalho" : "Novo trabalho"}
           </Link>

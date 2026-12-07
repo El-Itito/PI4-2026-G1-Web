@@ -1,8 +1,5 @@
-"use client";
-
 import { useState } from "react";
-import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { Link, useNavigate } from "react-router-dom";
 import { colors, fileCategories, materials, workTypes } from "@/lib/trabalhos/catalog";
 import { can, canEditOrder, canSeeOrder } from "@/lib/trabalhos/permissions";
 import { newId } from "@/lib/trabalhos/seed";
@@ -51,7 +48,7 @@ function Blocked({ title, text, back = "/trabalhos" }) {
       <div className="td-empty">
         <strong>{title}</strong>
         <p>{text}</p>
-        <Link className="td-button td-button--secondary" href={back}>
+        <Link className="td-button td-button--secondary" to={back}>
           Voltar
         </Link>
       </div>
@@ -60,7 +57,7 @@ function Blocked({ title, text, back = "/trabalhos" }) {
 }
 
 function FormBody({ order, clients }) {
-  const router = useRouter();
+  const navigate = useNavigate();
   const session = useSession();
   const isClient = session.role === "Cliente";
   const editing = Boolean(order);
@@ -172,12 +169,12 @@ function FormBody({ order, clients }) {
       setServerError(result.error);
       return;
     }
-    router.push(`/trabalhos/${order ? order.id : "id" in result ? result.id : ""}`);
+    navigate(`/trabalhos/${order ? order.id : "id" in result ? result.id : ""}`);
   };
 
   return (
     <div className="td-page">
-      <Link className="td-back" href={order ? `/trabalhos/${order.id}` : "/trabalhos"}>
+      <Link className="td-back" to={order ? `/trabalhos/${order.id}` : "/trabalhos"}>
         ← {editing ? "Cancelar edição" : "Cancelar criação"}
       </Link>
       <header className="td-heading">
@@ -425,7 +422,7 @@ function FormBody({ order, clients }) {
           {submitted && invalid && <div className="td-alert" role="alert">Reveja os campos assinalados antes de guardar.</div>}
           {serverError && <div className="td-alert" role="alert">{serverError}</div>}
           <button type="submit" className="td-button td-button--primary">{editing ? "Guardar alterações" : "Submeter trabalho"}</button>
-          <Link className="td-button td-button--ghost" href={order ? `/trabalhos/${order.id}` : "/trabalhos"}>Cancelar</Link>
+          <Link className="td-button td-button--ghost" to={order ? `/trabalhos/${order.id}` : "/trabalhos"}>Cancelar</Link>
         </aside>
       </form>
     </div>

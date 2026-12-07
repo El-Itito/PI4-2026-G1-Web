@@ -1,5 +1,3 @@
-"use client";
-
 import { useSyncExternalStore } from "react";
 import { api } from "@/services/api";
 import { loadTrabalhos } from "@/services/loaders";

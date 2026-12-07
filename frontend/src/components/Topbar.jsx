@@ -1,6 +1,4 @@
-"use client";
-
-import { useRouter } from "next/navigation";
+import { useNavigate } from "react-router-dom";
 import { logout } from "@/services/auth";
 import { useSession } from "@/lib/trabalhos/session";
 import { initialsOf } from "@/lib/trabalhos/seed";
@@ -8,11 +6,11 @@ import styles from "./Topbar.module.css";
 
 export default function Topbar() {
   const session = useSession();
-  const router = useRouter();
+  const navigate = useNavigate();
 
   const handleLogout = async () => {
     await logout();
-    router.replace("/login");
+    navigate("/login", { replace: true });
   };
 
   return (

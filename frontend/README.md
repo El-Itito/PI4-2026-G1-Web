@@ -1,33 +1,28 @@
 # Lab Catarina Domingos — BackOffice
 
-Frontend do BackOffice do laboratório de prótese dentária, desenvolvido com Next.js e React. Inclui um dashboard em JavaScript/JSX com dados de demonstração; ainda não está ligado a backend ou base de dados.
+Frontend em React (JavaScript), com Vite. Liga-se ao backend Django em `../backend`.
 
-## Iniciar em desenvolvimento
+## Iniciar
 
-Instala as dependências e inicia o servidor:
+São precisos dois terminais: o Django (`backend/`, porta 8000) e o frontend:
 
 ```bash
 npm install
 npm run dev
 ```
 
-Abre [http://localhost:3000](http://localhost:3000) no navegador.
+Abre [http://localhost:3100](http://localhost:3100).
 
-## Estrutura
-
-- `src/app/`: páginas e estilos globais.
-- `src/components/layout/`: layout geral da aplicação, barra lateral e barra superior.
-- `src/components/dashboard/`: dashboard em JSX, componente da data atual e CSS específico da página.
-
-## Pastas e ligação ao backend
+## Pastas
 
 | Pasta | Para que serve |
 |---|---|
-| `src/app/` | Rotas do Next.js. Cada `page.jsx` só mostra o ecrã correspondente de `src/pages/`. `app/api/` reencaminha os pedidos para o Django. |
+| `src/main.jsx` | Ponto de entrada da aplicação. |
+| `src/App.jsx` | Rotas: que ecrã aparece em cada endereço. |
 | `src/pages/` | Os ecrãs (dashboard, trabalhos, clientes, colaboradores, materiais, login). |
 | `src/components/` | Menu lateral, barra de topo e layout. |
 | `src/services/` | `api.js` (pedidos), `auth.js` (sessão), `loaders.js` (carregar dados). |
 | `src/lib/trabalhos/` | Regras e estado dos trabalhos no ecrã. |
 
-Para correr são precisos dois terminais: o Django (`backend/`, porta 8000) e o frontend
-(`npm run dev`). O endereço do backend pode ser mudado com a variável `API_URL`.
+Os pedidos para `/api/...` são reencaminhados para o Django (ver `vite.config.js`).
+O endereço do backend pode ser mudado com a variável `API_URL` (sem `/api` no fim).

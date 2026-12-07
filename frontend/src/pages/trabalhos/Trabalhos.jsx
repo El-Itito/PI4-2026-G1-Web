@@ -1,6 +1,5 @@
 import { useMemo, useState } from "react";
-import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { Link, useSearchParams } from "react-router-dom";
 import { useNow } from "@/lib/trabalhos/clock";
 import { acceptOrder, useTrabalhos } from "@/lib/trabalhos/store";
 import { formatAppointment, formatDate, urgencyOf } from "@/lib/trabalhos/seed";
@@ -78,7 +77,8 @@ export default function Trabalhos() {
   const now = useNow();
   const session = useSession();
   const isClient = session.role === "Cliente";
-  const initialStatus = useSearchParams()?.get("estado");
+  const [params] = useSearchParams();
+  const initialStatus = params.get("estado");
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState(
     statuses.find((status) => status === initialStatus) ?? "Todos os estados",
@@ -152,7 +152,7 @@ export default function Trabalhos() {
         </div>
 
         {can(session.role, "order.create") && (
-          <Link className="works-primary-button" href="/trabalhos/novo">
+          <Link className="works-primary-button" to="/trabalhos/novo">
             <span>＋</span> {isClient ? "Pedir trabalho" : "Novo trabalho"}
           </Link>
         )}
@@ -373,7 +373,7 @@ export default function Trabalhos() {
               )}
 
               <div className="works-order-footer">
-                <Link className="works-detail-link" href={`/trabalhos/${order.id}`}>
+                <Link className="works-detail-link" to={`/trabalhos/${order.id}`}>
                   Ver detalhe →
                 </Link>
                 {order.status === "Por aprovar" && can(session.role, "order.accept") && (

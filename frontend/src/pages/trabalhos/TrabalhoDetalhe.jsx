@@ -1,7 +1,5 @@
-"use client";
-
 import { useState } from "react";
-import Link from "next/link";
+import { Link } from "react-router-dom";
 import { fileCategories, laboratoryUsers } from "@/lib/trabalhos/catalog";
 import { can, canEditNote, canEditOrder, canSeeOrder } from "@/lib/trabalhos/permissions";
 import { formatAppointment, formatDate, formatDateTime, stageNames, stagesForType, urgencyOf } from "@/lib/trabalhos/seed";
@@ -42,7 +40,7 @@ export default function TrabalhoDetalhe({ id }) {
         <div className="td-empty">
           <strong>Trabalho não encontrado</strong>
           <p>O trabalho {id} não existe ou não tem acesso a ele.</p>
-          <Link className="td-button td-button--secondary" href="/trabalhos">Voltar aos trabalhos</Link>
+          <Link className="td-button td-button--secondary" to="/trabalhos">Voltar aos trabalhos</Link>
         </div>
       </div>
     );
@@ -64,7 +62,7 @@ export default function TrabalhoDetalhe({ id }) {
 
   return (
     <div className="td-page">
-      <Link className="td-back" href="/trabalhos">← Voltar aos trabalhos</Link>
+      <Link className="td-back" to="/trabalhos">← Voltar aos trabalhos</Link>
 
       <section className="td-hero">
         <div>
@@ -76,7 +74,7 @@ export default function TrabalhoDetalhe({ id }) {
           <h1>{order.id} · {order.patient}</h1>
           <p>{order.client} · {order.dentist}</p>
           {canEditOrder(session, order) && (
-            <Link className="td-button td-button--light" href={`/trabalhos/${order.id}/editar`}>Editar trabalho</Link>
+            <Link className="td-button td-button--light" to={`/trabalhos/${order.id}/editar`}>Editar trabalho</Link>
           )}
         </div>
         <div className="td-dates">

@@ -1,7 +1,4 @@
-"use client";
-
-import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { Link, useLocation } from "react-router-dom";
 import { initialsOf } from "@/lib/trabalhos/seed";
 import { useSession } from "@/lib/trabalhos/session";
 import styles from "./Sidebar.module.css";
@@ -10,8 +7,8 @@ const navigation = [
   { label: "Visão geral", href: "/", icon: "overview" },
   { label: "Trabalhos", href: "/trabalhos", icon: "work" },
   { label: "Clientes", href: "/clientes", icon: "clients" },
-  { label: "Colaboradores", href: "/colaboradores", icon: "roles" },
-  { label: "Materiais", href: "/materiais", icon: "catalogs" },
+  { label: "Funções", href: "/colaboradores", icon: "roles" },
+  { label: "Catálogos", href: "/materiais", icon: "catalogs" },
 ];
 
 function NavigationIcon({ name }) {
@@ -69,7 +66,7 @@ function NavigationIcon({ name }) {
 }
 
 export default function Sidebar() {
-  const pathname = usePathname();
+  const { pathname } = useLocation();
   const session = useSession();
   const items = navigation
     .filter((item) => session.role === "Administrador" || item.href === "/" || item.href === "/trabalhos")
@@ -79,7 +76,7 @@ export default function Sidebar() {
 
   return (
     <aside className={styles.sidebar}>
-      <Link className={styles.brand} href="/" aria-label="Lab Catarina Domingos - início">
+      <Link className={styles.brand} to="/" aria-label="Lab Catarina Domingos - início">
         <span className={styles.brandMonogram} aria-hidden="true">
           LCD
         </span>
@@ -94,7 +91,7 @@ export default function Sidebar() {
           return (
           <Link
             className={`${styles.navigationLink} ${isActive ? styles.active : ""}`}
-            href={item.href}
+            to={item.href}
             aria-current={isActive ? "page" : undefined}
             key={item.label}
           >

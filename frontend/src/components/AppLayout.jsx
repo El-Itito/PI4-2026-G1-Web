@@ -1,7 +1,5 @@
-"use client";
-
-import { Suspense, useEffect } from "react";
-import { usePathname, useRouter } from "next/navigation";
+import { useEffect } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "@/services/auth";
 import { clearTrabalhos, dismissSyncNotice, refreshTrabalhos, useSyncNotice, useTrabalhosStatus } from "@/lib/trabalhos/store";
 import Sidebar from "./Sidebar";
@@ -11,8 +9,8 @@ import styles from "./AppLayout.module.css";
 const PUBLIC_ROUTES = ["/login"];
 
 export default function AppLayout({ children }) {
-  const pathname = usePathname();
-  const router = useRouter();
+  const { pathname } = useLocation();
+  const navigate = useNavigate();
   const auth = useAuth();
   const isPublic = PUBLIC_ROUTES.includes(pathname ?? "");
   const load = useTrabalhosStatus();
@@ -25,23 +23,19 @@ export default function AppLayout({ children }) {
   }, [auth]);
 
   useEffect(() => {
-    if (auth === null && !isPublic) router.replace("/login");
-    if (auth && pathname === "/login") router.replace("/");
-  }, [auth, isPublic, pathname, router]);
+    if (auth === null && !isPublic) navigate("/login", { replace: true });
+    if (auth && pathname === "/login") navigate("/", { replace: true });
+  }, [auth, isPublic, pathname, navigate]);
 
   // A página de login ocupa o ecrã todo, sem menu.
   if (isPublic) return <>{children}</>;
 
   // `undefined` = a ler a sessão; `null` = a redirecionar para o login.
-  // A página continua a ser desenhada (escondida): o Next.js exige que o
-  // layout desenhe sempre os filhos.
-  if (!auth) return <div hidden>{children}</div>;
+  if (!auth) return null;
 
   return (
     <div className={styles.layout}>
-      <Suspense fallback={null}>
-        <Sidebar />
-      </Suspense>
+      <Sidebar />
       <div className={styles.workspace}>
         <Topbar />
         <main className={styles.content}>

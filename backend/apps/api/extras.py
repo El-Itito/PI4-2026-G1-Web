@@ -7,9 +7,8 @@ from django.views.decorators.http import require_GET, require_POST
 
 from apps.accounts.emails import send_invitation
 from apps.accounts.models import Role, User
-from apps.accounts.permissions import can_see_internal, require_permission, visible_orders
+from apps.accounts.permissions import can_see_internal, visible_orders
 from apps.etapas.models import PlannedStage, Stage
-from apps.materiais.models import Color, Material
 from apps.trabalhos import services
 from apps.trabalhos.models import WorkFile, WorkOrder
 from apps.trabalhos.services import ServiceError
@@ -96,24 +95,4 @@ def team(request):
             for u in members
         ],
         "roles": [r.name for r in roles],
-    }
-
-
-CATALOGS = {"materiais": Material, "cores": Color}
-
-
-@action("GET", "POST")
-def catalogs(request):
-    require_permission(request.user, "catalogos", "create" if request.method == "POST" else "view")
-    if request.method == "POST":
-        model = CATALOGS.get(request.data.get("kind"))
-        name = str(request.data.get("name", "")).strip()
-        if model is None or not name:
-            raise ServiceError("O nome é obrigatório.")
-        if model.objects.filter(name__iexact=name).exists():
-            raise ServiceError("Já existe um registo com este nome.")
-        model.objects.create(name=name, description=str(request.data.get("description", "")).strip())
-    return {
-        key: [{"id": item.pk, "name": item.name, "description": item.description} for item in model.objects.all()]
-        for key, model in CATALOGS.items()
     }

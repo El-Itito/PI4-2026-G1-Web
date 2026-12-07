@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import extras, views, writes
+from . import admin_pages, extras, views, writes
 
 urlpatterns = [
     path("api/tokens", views.login_view, name="api_login"),
@@ -20,7 +20,10 @@ urlpatterns = [
     path("api/files/<int:pk>", extras.file_download, name="api_file_download"),
     path("api/works/<int:pk>/planned", extras.work_planned, name="api_work_planned"),
     path("api/team", extras.team, name="api_team"),
-    path("api/catalogs", extras.catalogs, name="api_catalogs"),
+    path("api/catalogs", admin_pages.catalogs, name="api_catalogs"),
+    path("api/access", admin_pages.access, name="api_access"),
+    path("api/access/assign", admin_pages.access_assign, name="api_access_assign"),
+    path("api/roles", admin_pages.role_save, name="api_role_save"),
     path("api/clients", writes.client_save, name="api_client_create"),
     path("api/clients/<int:pk>", writes.client_save, name="api_client_update"),
 ]

@@ -1,7 +1,5 @@
-"use client";
-
 import { useEffect, useMemo, useState } from "react";
-import Link from "next/link";
+import { Link } from "react-router-dom";
 import { clientTypes } from "@/lib/trabalhos/catalog";
 import { canManageClients } from "@/lib/trabalhos/permissions";
 import { formatDate, initialsOf, newId } from "@/lib/trabalhos/seed";
@@ -54,7 +52,7 @@ export default function Clientes() {
         <div className="td-empty">
           <strong>Sem permissão</strong>
           <p>Só o administrador pode gerir clientes.</p>
-          <Link className="td-button td-button--secondary" href="/">Voltar à visão geral</Link>
+          <Link className="td-button td-button--secondary" to="/">Voltar à visão geral</Link>
         </div>
       </div>
     );
@@ -168,7 +166,7 @@ export default function Clientes() {
             <ul className="cl-list">
               {ordersOf(detail).slice(0, 5).map((order) => (
                 <li key={order.id}>
-                  <Link href={`/trabalhos/${order.id}`}><strong>{order.id} · {order.patient}</strong></Link>
+                  <Link to={`/trabalhos/${order.id}`}><strong>{order.id} · {order.patient}</strong></Link>
                   <small>{order.status} · criado em {formatDate(order.createdAt)}</small>
                 </li>
               ))}
