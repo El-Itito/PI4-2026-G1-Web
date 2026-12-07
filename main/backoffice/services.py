@@ -39,6 +39,9 @@ def login(request):
     django_response = JsonResponse(result, status=response.status_code)
 
     if response.ok:
+        django_response.set_signed_cookie(
+            "backoffice_user", data.get("email"), httponly=True, samesite="Lax", secure=request.is_secure()
+        )
         for cookie in response.cookies:
             max_age = (
                 max(0, cookie.expires - int(time.time()))

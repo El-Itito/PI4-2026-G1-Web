@@ -1,46 +1,28 @@
-
 import { useContext } from "react";
+import { LoginPage } from "../backoffice/FigmaApp";
 import { CSRFTokenContext } from "../contexts";
 
 export default function LoginView() {
-    const csrfToken = useContext(CSRFTokenContext);
+  const csrfToken = useContext(CSRFTokenContext);
 
-    async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
-        event.preventDefault();
-        const formData = new FormData(event.currentTarget);
-        const email = formData.get("email");
-        const password = formData.get("password");
-
-        const response = await fetch("/backoffice/api/login/", {
-            method: "POST",
-            headers: {
-                "Content-Type": "application/json",
-                "X-CSRFToken": csrfToken,
-            },
-            body: JSON.stringify({ email, password }),
-        });
-
-        const data = await response.json();
-        console.log(data);
+  // Devolve a mensagem de erro; se correr bem, abre o BackOffice
+  const login = async (email: string, password: string) => {
+    try {
+      const response = await fetch("/backoffice/api/login/", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "X-CSRFToken": csrfToken },
+        body: JSON.stringify({ email, password }),
+      });
+      if (response.ok) {
+        window.location.assign("/backoffice/dashboard/");
+        return "";
+      }
+      if (response.status === 401 || response.status === 404) return "Email ou palavra-passe inválidos.";
+    } catch {
+      // sem ligação ao servidor: mostra a mensagem geral
     }
+    return "Não foi possível iniciar sessão.";
+  };
 
-    return (
-        <div>
-            <h1>Login</h1>
-            <p>Welcome to the Login page!</p>
-
-            <form onSubmit={handleSubmit}>
-                <div>
-                <label htmlFor="email">Email:</label>
-                <input type="email" id="email" name="email" />
-                </div>
-                <div>
-                <label htmlFor="password">Password:</label>
-                <input type="password" id="password" name="password" />
-                </div>
-                <button type="submit">Login</button>
-            </form>
-
-        </div>
-    );
+  return <LoginPage onBack={() => window.location.assign("/")} onLogin={login} />;
 }
