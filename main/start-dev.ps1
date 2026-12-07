@@ -2,20 +2,68 @@ $ErrorActionPreference = "Stop"
 
 $projectRoot = $PSScriptRoot
 $clientRoot = Join-Path $projectRoot "client"
-$python = Join-Path $projectRoot ".venv\Scripts\python.exe"
+$venvPaths = @()
+if (-not [string]::IsNullOrWhiteSpace($env:VIRTUAL_ENV)) {
+    $venvPaths += Join-Path $env:VIRTUAL_ENV "Scripts\python.exe"
+}
+$venvPaths += Join-Path $projectRoot ".venv\Scripts\python.exe"
+$venvPaths += Join-Path $projectRoot "venv\Scripts\python.exe"
+$python = $venvPaths | Where-Object { Test-Path $_ -PathType Leaf } | Select-Object -First 1
 $managePy = Join-Path $projectRoot "manage.py"
+$requirements = Join-Path $projectRoot "requirements.txt"
 $viteBin = Join-Path $clientRoot "node_modules\.bin\vite.cmd"
 
-if (-not (Test-Path $python -PathType Leaf)) {
-    throw "Project Python environment not found. Create .venv and install requirements.txt first."
+if (-not $python) {
+    $venvPath = Join-Path $projectRoot ".venv"
+    $pythonLauncher = Get-Command py.exe -ErrorAction SilentlyContinue
+    $pythonCommand = Get-Command python.exe -ErrorAction SilentlyContinue
+
+    if ($pythonLauncher) {
+        Write-Host "Creating Python environment in .venv..."
+        & $pythonLauncher.Source -3 -m venv $venvPath
+    } elseif ($pythonCommand) {
+        Write-Host "Creating Python environment in .venv..."
+        & $pythonCommand.Source -m venv $venvPath
+    } else {
+        throw "Python was not found. Install Python and ensure 'py' or 'python' is on PATH."
+    }
+
+    if ($LASTEXITCODE -ne 0) {
+        throw "Could not create the Python environment in '$venvPath'."
+    }
+
+    $python = Join-Path $venvPath "Scripts\python.exe"
+    if (-not (Test-Path $python -PathType Leaf)) {
+        throw "Python environment creation completed but '$python' was not found."
+    }
+
+    Write-Host "Installing Python requirements..."
+    & $python -m pip install -r $requirements
+    if ($LASTEXITCODE -ne 0) {
+        throw "Installing Python requirements failed."
+    }
+}
+
+$npmCommand = Get-Command npm.cmd -ErrorAction SilentlyContinue
+if (-not $npmCommand) {
+    throw "npm.cmd was not found. Install Node.js and ensure npm is on PATH."
 }
 
 if (-not (Test-Path $viteBin -PathType Leaf)) {
-    throw "React dependencies not found. Run 'npm install' from the client directory first."
-}
+    Write-Host "Installing React dependencies..."
+    Push-Location $clientRoot
+    try {
+        & $npmCommand.Source install
+        if ($LASTEXITCODE -ne 0) {
+            throw "Installing React dependencies failed."
+        }
+    } finally {
+        Pop-Location
+    }
 
-if (-not (Get-Command npm.cmd -ErrorAction SilentlyContinue)) {
-    throw "npm.cmd was not found. Install Node.js and ensure npm is on PATH."
+    if (-not (Test-Path $viteBin -PathType Leaf)) {
+        throw "npm install completed but the Vite executable '$viteBin' was not found."
+    }
 }
 
 Write-Host "Applying Django migrations..."
