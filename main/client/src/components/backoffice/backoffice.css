@@ -1,0 +1,120 @@
+/* Estilo geral do BackOffice */
+.bo {
+  color-scheme: light;
+  --color-background: #f5f4f0;
+  --color-surface: #ffffff;
+  --color-foreground: #191916;
+  --color-muted: #77766f;
+  --color-muted-strong: #595850;
+  --color-accent: #c7a15b;
+  --color-border: #e5e3dd;
+  --color-success: #579875;
+  --color-warning: #a77c31;
+  --color-danger: #a35245;
+  --font-sans: Arial, Helvetica, sans-serif;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --shadow-card: 0 1px 2px rgb(25 25 22 / 3%);
+  color: var(--color-foreground);
+  font-family: var(--font-sans);
+}
+
+:where(.bo) h1,
+:where(.bo) h2,
+:where(.bo) h3 {
+  color: var(--color-foreground);
+  font-weight: 600;
+  letter-spacing: -0.035em;
+}
+
+:where(.bo) p {
+  color: var(--color-muted);
+  line-height: 1.55;
+}
+
+:where(.bo) .ui-card {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-card);
+}
+
+:where(.bo) .ui-eyebrow {
+  color: var(--color-warning);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+  line-height: 1.4;
+  text-transform: uppercase;
+}
+
+:where(.bo) .ui-section-heading {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
+:where(.bo) .ui-section-title {
+  margin-top: var(--space-2);
+  font-size: clamp(19px, 2vw, 22px);
+  line-height: 1.2;
+}
+
+:where(.bo) .ui-button {
+  display: inline-flex;
+  min-height: 42px;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  padding: 0 16px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  transition:
+    background-color 140ms ease,
+    border-color 140ms ease,
+    color 140ms ease;
+}
+
+:where(.bo) .ui-button-primary {
+  color: var(--color-foreground);
+  background: var(--color-accent);
+}
+
+:where(.bo) .ui-button-primary:hover {
+  background: #d3b474;
+}
+
+:where(.bo) .ui-button-secondary {
+  border-color: var(--color-border);
+  color: var(--color-foreground);
+  background: var(--color-surface);
+}
+
+:where(.bo) .ui-button-secondary:hover {
+  border-color: var(--color-accent);
+}
+
+:where(.bo) .ui-link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--color-warning);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+:where(.bo) .ui-link:hover {
+  color: var(--color-foreground);
+}

@@ -66,7 +66,7 @@ export default function HomeView() {
           <a href="#processo">Processo</a>
           <a href="#contacto">Contacto</a>
         </nav>
-        <a className="button button--secondary" href="#processo">
+        <a className="button button--secondary" href="/backoffice/">
           Área reservada
         </a>
       </header>
@@ -168,7 +168,7 @@ export default function HomeView() {
               Acompanhe o estado, consulte o tempo até à próxima consulta,
               partilhe ficheiros e centralize toda a comunicação do caso.
             </p>
-            <a className="button" href="#contacto">
+            <a className="button" href="/backoffice/">
               Entrar na área reservada
             </a>
           </div>
@@ -279,7 +279,7 @@ export default function HomeView() {
         <p>Produção protética de precisão para profissionais de saúde oral.</p>
         <div>
           <a href="#contacto">Contacto</a>
-          <a href="#processo">Área reservada</a>
+          <a href="/backoffice/">Área reservada</a>
         </div>
         <small>© 2026 Atelier Laboratório Digital. Protótipo académico.</small>
       </footer>

@@ -1,0 +1,18 @@
+{% extends "lab/base.html" %}
+{% block title %}Adicionar utilizador{% endblock %}
+{% block content %}
+<div class="td-page">
+  <a class="td-back" href="{% url 'role_list' %}">← Cancelar</a>
+  <header class="cl-header"><div><span class="td-eyebrow">NOVO ACESSO</span><h1>Adicionar utilizador</h1><p>O utilizador recebe um email para definir a palavra-passe, se não indicar uma.</p></div></header>
+  {% if errors %}<div class="td-errors" role="alert">{% for e in errors %}<div>{{ e }}</div>{% endfor %}</div>{% endif %}
+  <form class="td-panel td-card" method="post" novalidate>{% csrf_token %}
+    <div class="td-grid">
+      <label class="td-field"><span class="td-label">Nome completo *</span><input class="td-input" name="name" value="{{ v.name }}" placeholder="Ex.: Sofia Almeida" required></label>
+      <label class="td-field"><span class="td-label">Email *</span><input class="td-input" type="email" name="email" value="{{ v.email }}" placeholder="nome@atelier.pt" required></label>
+      <label class="td-field"><span class="td-label">Função atribuída *</span><select class="td-input" name="role">{% for r in roles %}<option value="{{ r.pk }}"{% if v.role == r.pk|stringformat:"s" %} selected{% endif %}>{{ r.name }}</option>{% endfor %}</select></label>
+      <label class="td-field"><span class="td-label">Palavra-passe inicial (opcional)</span><input class="td-input" type="password" name="password" autocomplete="new-password"></label>
+    </div>
+    <div class="cl-modal-actions"><a class="td-button td-button--secondary" href="{% url 'role_list' %}">Cancelar</a><button class="td-button td-button--primary" type="submit">Adicionar utilizador</button></div>
+  </form>
+</div>
+{% endblock %}
