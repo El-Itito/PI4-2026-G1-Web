@@ -1,46 +1,100 @@
-
-import { useContext } from "react";
+import { useContext, type FormEvent } from "react";
 import { CSRFTokenContext } from "../contexts";
 
 export default function LoginView() {
     const csrfToken = useContext(CSRFTokenContext);
 
-    async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+    async function handleSubmit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
         const formData = new FormData(event.currentTarget);
         const email = formData.get("email");
         const password = formData.get("password");
 
-        const response = await fetch("/backoffice/api/login/", {
-            method: "POST",
-            headers: {
-                "Content-Type": "application/json",
-                "X-CSRFToken": csrfToken,
-            },
-            body: JSON.stringify({ email, password }),
-        });
+        try {
+            const response = await fetch("/backoffice/api/login/", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    "X-CSRFToken": csrfToken,
+                },
+                body: JSON.stringify({ email, password }),
+            });
 
-        const data = await response.json();
-        console.log(data);
+            const data = await response.json();
+            console.log(data);
+
+            if (response.ok) {
+                window.location.assign("/backoffice/main/");
+            }
+        } catch (error) {
+            console.error("Login request failed:", error);
+        }
     }
 
     return (
-        <div>
-            <h1>Login</h1>
-            <p>Welcome to the Login page!</p>
-
-            <form onSubmit={handleSubmit}>
-                <div>
-                <label htmlFor="email">Email:</label>
-                <input type="email" id="email" name="email" />
+        <div className="login-page">
+            <section className="login-visual">
+                <div className="public-brand public-brand--light">
+                    <span className="public-brand__mark">A</span>
+                    <span>
+                        <strong>ATELIER</strong>
+                        <small>LABORATÓRIO DIGITAL</small>
+                    </span>
                 </div>
-                <div>
-                <label htmlFor="password">Password:</label>
-                <input type="password" id="password" name="password" />
+                <div className="login-visual__content">
+                    <span className="public-kicker"><i /> ÁREA RESERVADA</span>
+                    <h1>Produção, comunicação e consultas num só lugar.</h1>
+                    <p>Acesso exclusivo para clientes e equipa do laboratório.</p>
                 </div>
-                <button type="submit">Login</button>
-            </form>
+                <small>Atelier Laboratório Digital · Lisboa</small>
+            </section>
 
+            <section className="login-panel">
+                <a className="login-back" href="/">← Voltar ao website</a>
+                <form onSubmit={handleSubmit}>
+                    <span className="eyebrow">BEM-VINDO</span>
+                    <h2>Entrar na plataforma</h2>
+                    <p>Utilize as credenciais fornecidas pelo laboratório.</p>
+
+                    <div className="field">
+                        <label className="field__label" htmlFor="email">Email</label>
+                        <input
+                            className="input"
+                            type="email"
+                            id="email"
+                            name="email"
+                            placeholder="nome@clinica.pt"
+                            required
+                        />
+                    </div>
+
+                    <div className="field">
+                        <label className="field__label" htmlFor="password">Palavra-passe</label>
+                        <input
+                            className="input"
+                            type="password"
+                            id="password"
+                            name="password"
+                            placeholder="A sua palavra-passe"
+                            required
+                        />
+                    </div>
+
+                    <div className="login-options">
+                        <label>
+                            <input type="checkbox" name="remember" />
+                            <span>Manter sessão iniciada</span>
+                        </label>
+                    </div>
+
+                    <button className="button button--primary" type="submit">Entrar</button>
+
+                    <div className="login-help">
+                        <strong>Problemas com o acesso?</strong>
+                        <p>Contacte o laboratório através de laboratorio@atelier.pt</p>
+                    </div>
+                </form>
+            </section>
         </div>
     );
 }

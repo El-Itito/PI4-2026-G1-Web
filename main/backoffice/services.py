@@ -7,6 +7,30 @@ from django.http import JsonResponse
 API_URL = "https://pi4-2026-g1-api.onrender.com/"
 
 
+def get_api_token(result):
+    if not isinstance(result, dict):
+        return None
+
+    candidates = (
+        "token",
+        "access_token",
+        "accessToken",
+        "jwt",
+        "auth_token",
+        "authToken",
+    )
+
+    for container in (result, result.get("data"), result.get("result")):
+        if not isinstance(container, dict):
+            continue
+        for name in candidates:
+            value = container.get(name)
+            if isinstance(value, str) and value:
+                return value
+
+    return None
+
+
 def login(request):
     if request.method != "POST":
         return JsonResponse({"error": "POST required"}, status=405)
@@ -39,6 +63,8 @@ def login(request):
     django_response = JsonResponse(result, status=response.status_code)
 
     if response.ok:
+        api_token = get_api_token(result)
+
         for cookie in response.cookies:
             max_age = (
                 max(0, cookie.expires - int(time.time()))
@@ -48,14 +74,35 @@ def login(request):
             cookie_attributes = {
                 key.lower(): value for key, value in cookie._rest.items()
             }
+            visible_cookie = cookie.name.lower() in {
+                "token",
+                "access_token",
+                "accesstoken",
+                "jwt",
+                "auth_token",
+                "authtoken",
+            }
             django_response.set_cookie(
                 cookie.name,
                 cookie.value,
                 max_age=max_age,
                 path="/",
                 secure=cookie.secure or request.is_secure(),
-                httponly="httponly" in cookie_attributes,
+                httponly=False if visible_cookie else "httponly" in cookie_attributes,
                 samesite=cookie_attributes.get("samesite") or "Lax",
+            )
+            if visible_cookie:
+                api_token = api_token or cookie.value
+
+        if api_token:
+            django_response.set_cookie(
+                "token",
+                api_token,
+                max_age=60 * 60 * 24,
+                path="/",
+                secure=request.is_secure(),
+                httponly=False,
+                samesite="Lax",
             )
 
     return django_response

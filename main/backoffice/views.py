@@ -8,3 +8,12 @@ def login(request):
             "message": "Login page from Django!"
         }
     )
+
+def backoffice(request):    
+    return Response(
+        request,
+        "Backoffice",
+        {
+            "message": "Backoffice page from Django!"
+        }
+    )
