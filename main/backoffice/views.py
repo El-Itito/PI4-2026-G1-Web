@@ -1,8 +1,5 @@
 from django.shortcuts import redirect
-from django.utils import formats, timezone
 from django_bridge.response import Response
-
-from . import example_data
 
 SESSION_COOKIE = "backoffice_user"
 
@@ -11,34 +8,16 @@ def login(request):
     return Response(request, "Login", {})
 
 
-def page(request, view, data):
-    """Abre uma página do BackOffice, só para quem fez login."""
-    # O cookie é assinado pelo Django depois de a API aceitar o login
-    email = request.get_signed_cookie(SESSION_COOKIE, default=None)
-    if not email:
-        return redirect("login")
-    return Response(request, view, {"email": email, **data})
+def page(initial_view):
+    """Cria a view de uma página do BackOffice, só para quem fez login."""
 
+    def view(request):
+        # O cookie é assinado pelo Django depois de a API aceitar o login
+        if not request.get_signed_cookie(SESSION_COOKIE, default=None):
+            return redirect("login")
+        return Response(request, "BackOffice", {"initialView": initial_view})
 
-def dashboard(request):
-    today = formats.date_format(timezone.localdate(), "d/m/Y")
-    return page(request, "Dashboard", {"today": today, **example_data.dashboard_data()})
-
-
-def trabalhos(request):
-    return page(request, "Trabalhos", example_data.orders_data())
-
-
-def clientes(request):
-    return page(request, "Clientes", example_data.clients_data())
-
-
-def funcoes(request):
-    return page(request, "Funcoes", example_data.roles_data())
-
-
-def catalogos(request):
-    return page(request, "Catalogos", example_data.catalogs_data())
+    return view
 
 
 def logout(request):

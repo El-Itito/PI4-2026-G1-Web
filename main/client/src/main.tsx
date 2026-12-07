@@ -11,22 +11,14 @@ import ServerRenderedFieldDef from "./adapters/ServerRenderedField";
 import TextInputDef from "./adapters/widgets/TextInput";
 import SelectDef from "./adapters/widgets/Select";
 import LoginView from "./views/Login";
-import DashboardView from "./views/Dashboard";
-import TrabalhosView from "./views/Trabalhos";
-import ClientesView from "./views/Clientes";
-import FuncoesView from "./views/Funcoes";
-import CatalogosView from "./views/Catalogos";
+import BackOffice from "./backoffice/FigmaApp";
 
 const config = new DjangoBridge.Config();
 
 // Add your views here
 config.addView("Home", HomeView);
 config.addView("Login", LoginView);
-config.addView("Dashboard", DashboardView as React.FunctionComponent);
-config.addView("Trabalhos", TrabalhosView as React.FunctionComponent);
-config.addView("Clientes", ClientesView as React.FunctionComponent);
-config.addView("Funcoes", FuncoesView as React.FunctionComponent);
-config.addView("Catalogos", CatalogosView as React.FunctionComponent);
+config.addView("BackOffice", BackOffice as React.FunctionComponent);
 
 // Add your context providers here
 config.addContextProvider("csrf_token", CSRFTokenContext);
