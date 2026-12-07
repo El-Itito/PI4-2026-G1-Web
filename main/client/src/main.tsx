@@ -11,7 +11,7 @@ import ServerRenderedFieldDef from "./adapters/ServerRenderedField";
 import TextInputDef from "./adapters/widgets/TextInput";
 import SelectDef from "./adapters/widgets/Select";
 import LoginView from "./views/Login";
-import BackOffice from "./backoffice/FigmaApp";
+import BackOffice from "./backoffice/BackOffice";
 
 const config = new DjangoBridge.Config();
 
