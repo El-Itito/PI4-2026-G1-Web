@@ -66,6 +66,17 @@ INSTALLED_APPS = [
     'django.contrib.messages',
     'django.contrib.staticfiles',
 
+    # BackOffice do laboratório (modelos e API)
+    'apps.accounts',
+    'apps.clientes',
+    'apps.materiais',
+    'apps.trabalhos',
+    'apps.etapas',
+    'apps.mensagens',
+    'apps.api',
+    'apps.dashboard',
+    'apps.colaboradores',
+
     'frontend',
     'backoffice',
 
@@ -101,7 +112,7 @@ ROOT_URLCONF = 'dentalLab.urls'
 TEMPLATES = [
     {
         'BACKEND': 'django.template.backends.django.DjangoTemplates',
-        'DIRS': [],
+        'DIRS': [BASE_DIR / 'dentalLab' / 'templates'],
         'APP_DIRS': True,
         'OPTIONS': {
             'context_processors': [
@@ -122,9 +133,18 @@ WSGI_APPLICATION = 'dentalLab.wsgi.application'
 DATABASES = {
     'default': {
         'ENGINE': 'django.db.backends.sqlite3',
-        'NAME': BASE_DIR / 'db.sqlite3',
+        'NAME': BASE_DIR / 'lab.sqlite3',
     }
 }
+
+
+# Contas do BackOffice (entrada por email)
+AUTH_USER_MODEL = "accounts.User"
+MEDIA_URL = "media/"
+MEDIA_ROOT = BASE_DIR / "media"
+MAX_UPLOAD_BYTES = 100 * 1024 * 1024
+DATA_UPLOAD_MAX_MEMORY_SIZE = 10 * 1024 * 1024
+EMAIL_BACKEND = os.environ.get("DJANGO_EMAIL_BACKEND", "django.core.mail.backends.console.EmailBackend")
 
 
 # Password validation
@@ -149,9 +169,9 @@ AUTH_PASSWORD_VALIDATORS = [
 # Internationalization
 # https://docs.djangoproject.com/en/5.2/topics/i18n/
 
-LANGUAGE_CODE = 'en-us'
+LANGUAGE_CODE = 'pt-pt'
 
-TIME_ZONE = 'UTC'
+TIME_ZONE = 'Europe/Lisbon'
 
 USE_I18N = True
 
@@ -164,7 +184,8 @@ USE_TZ = True
 STATIC_URL = "/static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
 STATICFILES_DIRS = [
-    BASE_DIR / "client" / ("public" if DEBUG else "dist")
+    BASE_DIR / "client" / ("public" if DEBUG else "dist"),
+    BASE_DIR / "dentalLab" / "static",
 ]
 
 if not DEBUG:

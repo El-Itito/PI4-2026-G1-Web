@@ -1,0 +1,19 @@
+{% extends "lab/base.html" %}
+{% block title %}Catálogos{% endblock %}
+{% block content %}
+<div class="td-page">
+  <header class="cl-header">
+    <div><span class="td-eyebrow">CONFIGURAÇÃO</span><h1>Catálogos do laboratório</h1><p>Gerir referências usadas na criação de trabalhos.</p></div>
+    {% if can_edit %}<a class="td-button td-button--primary" href="{% url 'catalog_create' tab %}">+ Novo registo</a>{% endif %}
+  </header>
+  <nav class="td-tabs" aria-label="Catálogos">{% for key, label in tabs %}<a href="?tab={{ key }}" class="{% if tab == key %}is-active{% endif %}">{{ label }}</a>{% endfor %}</nav>
+  <section class="td-panel td-card">
+    {% for item in items %}
+    <div class="td-row-between" style="padding:12px 0;{% if not forloop.first %}border-top:1px solid var(--color-border){% endif %};align-items:center">
+      <span><strong>{{ item.name }}</strong><br><small class="td-hint">{{ item.description|default:"" }}{% if tab == "tipos" %} · {{ item.stage_indexes.all|length }} etapas{% endif %}</small></span>
+      <span style="display:flex;gap:10px;align-items:center"><span class="work-status work-status--concluído">Ativo</span>{% if can_edit %}<a class="td-link-danger" style="color:var(--color-warning)" href="{% url 'catalog_edit' tab item.pk %}">Editar</a>{% endif %}</span>
+    </div>
+    {% empty %}<p class="td-hint">Ainda não existem registos.</p>{% endfor %}
+  </section>
+</div>
+{% endblock %}

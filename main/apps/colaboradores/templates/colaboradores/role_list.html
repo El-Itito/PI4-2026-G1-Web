@@ -1,0 +1,39 @@
+{% extends "lab/base.html" %}
+{% block title %}Funções e permissões{% endblock %}
+{% block content %}
+<div class="td-page">
+  <header class="cl-header">
+    <div><span class="td-eyebrow">ACESSOS</span><h1>Funções e permissões</h1><p>Controle o acesso de colaboradores e clientes aos dados do laboratório.</p></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><a class="td-button td-button--secondary" href="{% url 'role_create' %}">+ Criar função</a><a class="td-button td-button--primary" href="{% url 'user_create' %}">+ Adicionar utilizador</a></div>
+  </header>
+  <nav class="td-tabs" aria-label="Secções"><a href="?tab=utilizadores" class="{% if tab != 'funcoes' %}is-active{% endif %}">Utilizadores e funções</a><a href="?tab=funcoes" class="{% if tab == 'funcoes' %}is-active{% endif %}">Funções e permissões</a></nav>
+
+  {% if tab != "funcoes" %}
+  <form class="cl-filters" method="get"><input type="hidden" name="tab" value="utilizadores">
+    <label class="cl-search"><span>⌕</span><input type="search" name="q" value="{{ q }}" placeholder="Pesquisar por nome ou email…"></label>
+    <select name="tipo" onchange="this.form.submit()" aria-label="Tipo"><option value="">Todos os tipos</option>{% for v, l in account_types %}<option value="{{ v }}"{% if tipo == v %} selected{% endif %}>{{ l }}</option>{% endfor %}</select>
+  </form>
+  <form class="td-panel td-card" method="post" action="{% url 'role_assign' %}">{% csrf_token %}
+    <div class="td-row-between"><div><span class="td-eyebrow">ATRIBUIÇÃO</span><h2>Funções dos utilizadores</h2></div><button class="td-button td-button--primary" type="submit">Guardar alterações</button></div>
+    <div style="margin-top:14px">
+      {% for u in users %}
+      <div class="td-row-between" style="padding:12px 0;border-top:1px solid var(--color-border);align-items:center">
+        <span><strong>{{ u.name }}</strong><br><small class="td-hint">{{ u.email }} · {{ u.get_account_type_display }} · {{ u.get_account_status_display }}</small></span>
+        {% if u.pk == request.user.pk %}<span class="td-hint">{{ u.role|default:"Sem função" }} (a sua conta)</span>
+        {% else %}<select class="td-input" name="role_{{ u.pk }}" style="max-width:260px"><option value="">Sem função</option>{% for r in roles %}<option value="{{ r.pk }}"{% if u.role_id == r.pk %} selected{% endif %}>{{ r.name }}</option>{% endfor %}</select>{% endif %}
+      </div>
+      {% empty %}<p class="td-hint">Nenhum utilizador encontrado.</p>{% endfor %}
+    </div>
+  </form>
+  {% else %}
+  <div class="cl-grid" style="grid-template-columns:repeat(2,minmax(0,1fr))">
+    {% for r in roles %}
+    <article class="td-panel cl-card"><div class="cl-card-top"><span class="cl-logo">{{ r.name|slice:":2"|upper }}</span><span class="work-status work-status--concluído">Ativa</span></div>
+      <h2>{{ r.name }}</h2><p>{{ r.description }}</p>
+      <dl class="cl-stats"><div><dt>Consultas</dt><dd>{{ r.view_count }}</dd></div><div><dt>Edições</dt><dd>{{ r.edit_count }}</dd></div><div><dt>Utilizadores</dt><dd>{{ r.user_count }}</dd></div></dl>
+      <a class="td-button td-button--secondary" href="{% url 'role_edit' r.pk %}">{% if r.protected %}Ver permissões{% else %}Ver e editar permissões{% endif %}</a></article>
+    {% endfor %}
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

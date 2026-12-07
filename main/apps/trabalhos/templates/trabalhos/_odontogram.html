@@ -1,0 +1,13 @@
+{% load lab_extras %}
+<div class="td-odontogram">
+  <span class="td-arch">SUPERIOR</span>
+  <div class="td-teeth td-teeth--upper" role="group" aria-label="Arcada superior">
+    {% for n in upper %}<button type="button" data-tooth="{{ n }}" class="{% if n in selected %}is-selected{% endif %}"{% if readonly %} disabled{% endif %} aria-pressed="{% if n in selected %}true{% else %}false{% endif %}" aria-label="Dente {{ n }}"><i></i><small>{{ n }}</small></button>{% endfor %}
+  </div>
+  <div class="td-mouth-line"></div>
+  <div class="td-teeth td-teeth--lower" role="group" aria-label="Arcada inferior">
+    {% for n in lower %}<button type="button" data-tooth="{{ n }}" class="{% if n in selected %}is-selected{% endif %}"{% if readonly %} disabled{% endif %} aria-pressed="{% if n in selected %}true{% else %}false{% endif %}" aria-label="Dente {{ n }}"><i></i><small>{{ n }}</small></button>{% endfor %}
+  </div>
+  <span class="td-arch">INFERIOR</span>
+  <p class="td-selected-teeth"><strong class="js-tooth-count">{{ selected|length }}</strong> {% if selected|length == 1 %}dente selecionado{% else %}dentes selecionados{% endif %}<span class="js-tooth-list">{{ selected|join_teeth }}</span></p>
+</div>

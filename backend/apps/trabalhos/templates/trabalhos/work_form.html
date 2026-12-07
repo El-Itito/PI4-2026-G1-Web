@@ -1,0 +1,111 @@
+{% extends "lab/base.html" %}
+{% load static %}
+{% block title %}{% if order %}Editar {{ order.code }}{% else %}Criar trabalho{% endif %}{% endblock %}
+{% block content %}
+<div class="td-page">
+  <a class="td-back" href="{% if order %}{% url 'work_detail' order.pk %}{% else %}{% url 'work_list' %}{% endif %}">← {% if order %}Cancelar edição{% else %}Cancelar criação{% endif %}</a>
+  <header class="td-heading">
+    <div>
+      <span class="td-eyebrow">{% if order %}EDITAR · {{ order.code }}{% else %}NOVO PEDIDO{% endif %}</span>
+      <h1>{% if order %}Editar trabalho{% else %}Criar trabalho{% endif %}</h1>
+      <p>{% if request.user.is_admin and not order %}Está a criar o trabalho em nome de um cliente. O prazo é definido ao aceitar.{% else %}Preencha a prescrição clínica e indique quando será a próxima consulta.{% endif %}</p>
+    </div>
+  </header>
+  {% if structure_locked %}<p class="td-notice">Este trabalho já foi aceite: só pode alterar dentes, material, cor e dados do paciente. O tipo e o número de trabalhos ficam bloqueados.</p>{% endif %}
+  {% if errors %}<div class="td-errors" role="alert">{% for e in errors %}<div>{{ e }}</div>{% endfor %}</div>{% endif %}
+
+  <form id="work-form" class="td-create" method="post" enctype="multipart/form-data" novalidate>
+    {% csrf_token %}
+    <input type="hidden" name="works_json" id="works_json">
+    <div class="td-form-main">
+      <section class="td-panel td-section">
+        <span class="td-section-number">01</span>
+        <div class="td-section-body">
+          <div class="td-section-title"><span class="td-eyebrow">CONTEXTO</span><h2>Cliente e paciente</h2></div>
+          <div class="td-grid">
+            <label class="td-field"><span class="td-label">Cliente ou clínica</span>
+              <select class="td-input" name="client" id="client"{% if client_fixed %} disabled{% endif %}>
+                {% for c in clients %}<option value="{{ c.pk }}"{% if form.client|stringformat:"s" == c.pk|stringformat:"s" %} selected{% endif %}>{{ c.name }}</option>{% endfor %}
+              </select>
+              {% if client_fixed %}<input type="hidden" name="client" value="{{ form.client }}">{% endif %}
+            </label>
+            <label class="td-field"><span class="td-label">Médico dentista *</span>
+              <select class="td-input" name="dentist" id="dentist" data-selected="{{ form.dentist }}"></select>
+            </label>
+            <label class="td-field"><span class="td-label">Paciente *</span><input class="td-input" name="patient" value="{{ form.patient }}" placeholder="Nome ou identificador" required></label>
+            <div class="td-grid td-grid--compact">
+              <label class="td-field"><span class="td-label">Sexo *</span>
+                <select class="td-input" name="sex" required><option value="">Selecionar…</option>{% for v, l in sexes %}<option value="{{ v }}"{% if form.sex == v %} selected{% endif %}>{{ l }}</option>{% endfor %}</select></label>
+              <label class="td-field"><span class="td-label">Idade *</span><input class="td-input" type="number" name="age" min="0" max="120" value="{{ form.age }}" required></label>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="td-panel td-section">
+        <span class="td-section-number">02</span>
+        <div class="td-section-body">
+          <div class="td-section-title td-section-title--action">
+            <div><span class="td-eyebrow">PRESCRIÇÃO</span><h2>Trabalhos incluídos</h2><p>Cada trabalho terá produção, etapas e responsável independentes.</p></div>
+            <button type="button" class="td-button td-button--secondary" id="add-work"{% if structure_locked %} disabled{% endif %}>+ Adicionar trabalho</button>
+          </div>
+          <div class="td-tabs-small" id="work-tabs" role="tablist"></div>
+          <div class="td-row-between"><span class="td-label" id="work-type-label">Tipo do trabalho A</span><button type="button" class="td-link-danger" id="remove-work" hidden>Remover este trabalho</button></div>
+          <div class="td-chips" id="work-types"></div>
+          <span class="td-label td-label--spaced">Natureza do trabalho</span>
+          <div class="td-nature">
+            <label><input type="radio" name="nature" value="digital" hidden{% if form.nature != "physical" %} checked{% endif %}><button type="button" data-nature="digital" class="{% if form.nature != 'physical' %}is-selected{% endif %}"><span>3D</span><strong>Digital</strong><small>Ficheiros STL e fluxo CAD/CAM</small></button></label>
+            <label><input type="radio" name="nature" value="physical" hidden{% if form.nature == "physical" %} checked{% endif %}><button type="button" data-nature="physical" class="{% if form.nature == 'physical' %}is-selected{% endif %}"><span>BOX</span><strong>Físico</strong><small>Impressões ou modelos enviados</small></button></label>
+          </div>
+        </div>
+      </section>
+
+      <section class="td-panel td-section">
+        <span class="td-section-number">03</span>
+        <div class="td-section-body">
+          <div class="td-section-title"><span class="td-eyebrow" id="tooth-eyebrow">ODONTOGRAMA · TRABALHO A</span><h2>Selecione os dentes</h2><p>Esta seleção aplica-se apenas ao trabalho escolhido.</p></div>
+          {% include "trabalhos/_odontogram.html" with upper=teeth_upper lower=teeth_lower selected="" readonly=False %}
+        </div>
+      </section>
+
+      <section class="td-panel td-section">
+        <span class="td-section-number">04</span>
+        <div class="td-section-body">
+          <div class="td-section-title"><span class="td-eyebrow" id="tech-eyebrow">DETALHES TÉCNICOS · TRABALHO A</span><h2>Materiais, cor e prazos</h2></div>
+          <div class="td-grid">
+            <label class="td-field"><span class="td-label">Material</span><select class="td-input" id="material"></select></label>
+            <label class="td-field"><span class="td-label">Cor</span><select class="td-input" id="color"></select></label>
+            <label class="td-field"><span class="td-label">Próxima consulta *</span><input class="td-input" type="datetime-local" name="appointment" value="{{ form.appointment }}" required></label>
+          </div>
+          <div class="td-materials" id="physical-box" hidden>
+            <div class="td-row-between"><div><span class="td-label">Materiais enviados pelo cliente</span><small class="td-hint">Registe cada molde, impressão ou modelo físico.</small></div><button type="button" class="td-button td-button--secondary" id="add-physical">+ Adicionar material</button></div>
+            <div id="physical-list"></div>
+          </div>
+          {% if not order %}
+          <div class="td-upload">
+            <span class="td-label">Ficheiros digitais (STL), fotografias e documentos</span>
+            <div class="td-grid">
+              <label class="td-field"><span class="td-label">Categoria</span><select class="td-input" name="file_category">{% for c in categories %}<option>{{ c }}</option>{% endfor %}</select></label>
+              <label class="td-field"><span class="td-label">Ficheiros</span><input class="td-input" type="file" name="files" multiple accept=".stl,.jpg,.jpeg,.png,.pdf,.zip"></label>
+            </div>
+          </div>
+          <label class="td-field"><span class="td-label">Notas e informação adicional</span><textarea class="td-input" name="note" placeholder="Indicações para o laboratório…">{{ form.note }}</textarea></label>
+          {% endif %}
+        </div>
+      </section>
+    </div>
+
+    <aside class="td-panel td-summary">
+      <span class="td-eyebrow">RESUMO</span>
+      <h2>{% if order %}{{ order.code }}{% else %}Novo pedido{% endif %}</h2>
+      <dl id="summary"></dl>
+      <button type="submit" class="td-button td-button--primary">{% if order %}Guardar alterações{% else %}Submeter trabalho{% endif %}</button>
+      <a class="td-button td-button--ghost" href="{% if order %}{% url 'work_detail' order.pk %}{% else %}{% url 'work_list' %}{% endif %}">Cancelar</a>
+    </aside>
+  </form>
+</div>
+{{ catalog|json_script:"form-catalog" }}
+{{ works_state|json_script:"form-works" }}
+<script>window.WORK_FORM = {structureLocked: {{ structure_locked|yesno:"true,false" }}};</script>
+{% endblock %}
+{% block scripts %}<script src="{% static 'lab/js/work_form.js' %}"></script>{% endblock %}
