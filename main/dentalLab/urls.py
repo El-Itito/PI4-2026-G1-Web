@@ -14,23 +14,9 @@ Including another URLconf
     1. Import the include() function: from django.urls import include, path
     2. Add a URL to urlpatterns:  path('blog/', include('blog.urls'))
 """
-from django.contrib.auth import views as auth_views
-from django.urls import include, path, re_path
-from django.views.generic import RedirectView
-
-from .backoffice_page import backoffice_page
+from django.urls import path, include
 
 urlpatterns = [
     path('', include('frontend.urls')),
-    # API usada pelas páginas do BackOffice (/api/...)
-    path('', include('apps.api.urls')),
-    # ligação do convite por email para definir a palavra-passe
-    path('definir-palavra-passe/<uidb64>/<token>/',
-         auth_views.PasswordResetConfirmView.as_view(
-             template_name='accounts/password_confirm.html', success_url='/backoffice/login'),
-         name='password_reset_confirm'),
-    path('entrar/', RedirectView.as_view(url='/backoffice/login'), name='login'),
-    # páginas do BackOffice (React); /backoffice/api/ continua a ser da app backoffice
-    re_path(r'^backoffice/(?!api/).*$', backoffice_page),
     path('backoffice/', include('backoffice.urls')),
 ]
