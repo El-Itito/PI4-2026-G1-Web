@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: pi4-2026-g1-web
+    runtime: docker
+    plan: free
+    rootDir: main
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /
+    envVars:
+      - key: DJANGO_DEBUG
+        value: "false"
+      - key: SECRET_KEY
+        generateValue: true
