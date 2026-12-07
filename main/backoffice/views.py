@@ -1,3 +1,10 @@
-from django.shortcuts import render
-
-# Create your views here.
+from django_bridge.response import Response
+        
+def login(request):
+    return Response(
+        request,
+        "Login",
+        {
+            "message": "Login page from Django!"
+        }
+    )

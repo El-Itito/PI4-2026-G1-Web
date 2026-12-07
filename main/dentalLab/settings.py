@@ -87,7 +87,9 @@ MIDDLEWARE = [
 DJANGO_BRIDGE = {
     "FRAMEWORK": "react",
     "ENTRY_POINT": "src/main.tsx",
-    "CONTEXT_PROVIDERS": {},
+    "CONTEXT_PROVIDERS": {
+        "csrf_token": "django.middleware.csrf.get_token",
+    },
 }
 if DEBUG:
     DJANGO_BRIDGE["VITE_DEVSERVER_URL"] = "http://localhost:5173/static"

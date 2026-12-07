@@ -2,3 +2,4 @@ Django==5.2.20
 django-bridge==0.6
 gunicorn==23.0.0
 whitenoise>=6.8,<7
+requests>=2.32,<3
