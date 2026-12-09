@@ -106,3 +106,24 @@ def login(request):
             )
 
     return django_response
+
+
+def permissions(request, user_id):
+    if request.method != "GET":
+        return JsonResponse({"error": "GET required"}, status=405)
+
+    try:
+        response = requests.get(
+            f"{API_URL}permissions/{user_id}",
+            cookies=request.COOKIES,
+            timeout=(3, 10),
+        )
+    except requests.RequestException:
+        return JsonResponse({"error": "Permissions service unavailable"}, status=502)
+
+    try:
+        result = response.json()
+    except ValueError:
+        result = {"message": response.text}
+
+    return JsonResponse(result, safe=False, status=response.status_code)

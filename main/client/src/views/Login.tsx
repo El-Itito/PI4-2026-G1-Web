@@ -9,6 +9,7 @@ export default function LoginView() {
         const formData = new FormData(event.currentTarget);
         const email = formData.get("email");
         const password = formData.get("password");
+        const rememberMe = formData.get("remember") === "on";
 
         try {
             const response = await fetch("/backoffice/api/login/", {
@@ -17,14 +18,14 @@ export default function LoginView() {
                     "Content-Type": "application/json",
                     "X-CSRFToken": csrfToken,
                 },
-                body: JSON.stringify({ email, password }),
+                body: JSON.stringify({ email, password, rememberMe }),
             });
 
             const data = await response.json();
             console.log(data);
 
             if (response.ok) {
-                window.location.assign("/backoffice/main/");
+                window.location.assign("/backoffice/");
             }
         } catch (error) {
             console.error("Login request failed:", error);
@@ -35,11 +36,11 @@ export default function LoginView() {
         <div className="login-page">
             <section className="login-visual">
                 <div className="public-brand public-brand--light">
-                    <span className="public-brand__mark">A</span>
-                    <span>
-                        <strong>ATELIER</strong>
-                        <small>LABORATÓRIO DIGITAL</small>
-                    </span>
+                    <img
+                        className="public-brand__logo"
+                        src={`${import.meta.env.BASE_URL}logo.svg`}
+                        alt="Atelier Laboratório Digital"
+                    />
                 </div>
                 <div className="login-visual__content">
                     <span className="public-kicker"><i /> ÁREA RESERVADA</span>

@@ -145,7 +145,7 @@ h1, h2, .brand { font-family: "Manrope", sans-serif; }
 .brand small { color: #a9a99f; font: 500 9px "DM Sans"; letter-spacing: .08em; margin-top: 3px; }
 .nav { display: grid; gap: 5px; }
 .nav__eyebrow { color: #74746f; font-size: 10px; letter-spacing: .18em; margin: 10px 14px 8px; }
-.nav__item { border: 0; background: transparent; color: #aaa9a1; border-radius: 8px; padding: 12px 14px; text-align: left; font-weight: 500; display: flex; align-items: center; gap: 11px; transition: .2s ease; }
+.nav__item { border: 0; background: transparent; color: #aaa9a1; border-radius: 8px; padding: 12px 14px; text-align: left; text-decoration: none; font-weight: 500; display: flex; align-items: center; gap: 11px; transition: .2s ease; }
 .nav__item:hover { color: white; background: #23231f; }
 .nav__item.is-active { color: white; background: #2b2a25; box-shadow: inset 3px 0 var(--gold); }
 .nav__dot { width: 7px; height: 7px; border: 1px solid currentColor; border-radius: 50%; }
