@@ -127,3 +127,129 @@ def permissions(request, user_id):
         result = {"message": response.text}
 
     return JsonResponse(result, safe=False, status=response.status_code)
+
+
+def search_clients(request, name):
+    if request.method != "GET":
+        return JsonResponse({"error": "GET required"}, status=405)
+
+    try:
+        response = requests.get(
+            f"{API_URL}clients/search/{name}",
+            cookies=request.COOKIES,
+            timeout=(3, 10),
+        )
+    except requests.RequestException:
+        return JsonResponse({"error": "Clients service unavailable"}, status=502)
+
+    try:
+        result = response.json()
+    except ValueError:
+        result = {"message": response.text}
+
+    return JsonResponse(result, safe=False, status=response.status_code)
+
+
+def client_by_user_id(request, user_id):
+    if request.method != "GET":
+        return JsonResponse({"error": "GET required"}, status=405)
+
+    try:
+        response = requests.get(
+            f"{API_URL}clients/byUserId/{user_id}",
+            cookies=request.COOKIES,
+            timeout=(3, 10),
+        )
+    except requests.RequestException:
+        return JsonResponse({"error": "Clients service unavailable"}, status=502)
+
+    try:
+        result = response.json()
+    except ValueError:
+        result = {"message": response.text}
+
+    return JsonResponse(result, safe=False, status=response.status_code)
+
+
+def work_types(request):
+    if request.method != "GET":
+        return JsonResponse({"error": "GET required"}, status=405)
+
+    try:
+        response = requests.get(
+            f"{API_URL}work-types",
+            cookies=request.COOKIES,
+            timeout=(3, 10),
+        )
+    except requests.RequestException:
+        return JsonResponse({"error": "Work types service unavailable"}, status=502)
+
+    try:
+        result = response.json()
+    except ValueError:
+        result = {"message": response.text}
+
+    return JsonResponse(result, safe=False, status=response.status_code)
+
+
+def teeth(request):
+    if request.method != "GET":
+        return JsonResponse({"error": "GET required"}, status=405)
+
+    try:
+        response = requests.get(
+            f"{API_URL}teeth",
+            cookies=request.COOKIES,
+            timeout=(3, 10),
+        )
+    except requests.RequestException:
+        return JsonResponse({"error": "Teeth service unavailable"}, status=502)
+
+    try:
+        result = response.json()
+    except ValueError:
+        result = {"message": response.text}
+
+    return JsonResponse(result, safe=False, status=response.status_code)
+
+
+def materials(request):
+    if request.method != "GET":
+        return JsonResponse({"error": "GET required"}, status=405)
+
+    try:
+        response = requests.get(
+            f"{API_URL}materials",
+            cookies=request.COOKIES,
+            timeout=(3, 10),
+        )
+    except requests.RequestException:
+        return JsonResponse({"error": "Materials service unavailable"}, status=502)
+
+    try:
+        result = response.json()
+    except ValueError:
+        result = {"message": response.text}
+
+    return JsonResponse(result, safe=False, status=response.status_code)
+
+
+def colors(request):
+    if request.method != "GET":
+        return JsonResponse({"error": "GET required"}, status=405)
+
+    try:
+        response = requests.get(
+            f"{API_URL}colors",
+            cookies=request.COOKIES,
+            timeout=(3, 10),
+        )
+    except requests.RequestException:
+        return JsonResponse({"error": "Colors service unavailable"}, status=502)
+
+    try:
+        result = response.json()
+    except ValueError:
+        result = {"message": response.text}
+
+    return JsonResponse(result, safe=False, status=response.status_code)

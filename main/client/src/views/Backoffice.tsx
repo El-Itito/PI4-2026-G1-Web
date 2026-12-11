@@ -21,7 +21,7 @@ interface BackofficeTab {
     id: string;
     label: string;
     permission: string;
-    component: ReactNode;
+    component?: ReactNode;
 }
 
 const tabs: BackofficeTab[] = [
@@ -47,7 +47,6 @@ const tabs: BackofficeTab[] = [
         id: "works",
         label: "Trabalhos",
         permission: "Trabalhos",
-        component: <WorksTab />,
     },
 ];
 
@@ -187,7 +186,9 @@ export default function BackofficeView() {
         : visibleTabs.find((tab) => tab.id === activeTab);
     const displayedTabId = selectedTab ? selectedTab.id : "dashboard";
     const content = selectedTab
-        ? selectedTab.component
+        ? selectedTab.id === "works"
+            ? <WorksTab accountType={payload.account_type} userId={payload.user} />
+            : selectedTab.component
         : <Dashboard accountType={payload.account_type} />;
 
     return (

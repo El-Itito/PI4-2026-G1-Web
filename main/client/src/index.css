@@ -290,6 +290,7 @@ h1, h2, .brand { font-family: "Manrope", sans-serif; }
 .arch-label { color: var(--muted); font-size: 8px; letter-spacing: .12em; }
 .teeth-row { display: flex; justify-content: center; align-items: flex-end; margin: 10px 0; }
 .teeth-row button { border: 0; background: transparent; padding: 1px; min-width: 0; }
+.teeth-row button:disabled { cursor: not-allowed; opacity: .4; }
 .teeth-row button i { width: 17px; height: 24px; display: block; background: #f0efe9; border: 1px solid #c9c8c1; border-radius: 8px 8px 5px 5px; transition: .15s; }
 .teeth-row--upper button:nth-child(-n+8) i { transform: rotate(calc((8 - var(--n, 8)) * 1deg)); }
 .teeth-row--lower { align-items: flex-start; }.teeth-row--lower button i { border-radius: 5px 5px 8px 8px; height: 21px; }
@@ -325,6 +326,11 @@ textarea.input { min-height: 90px; resize: vertical; }
 .input:disabled { background: var(--canvas); color: var(--muted); cursor: not-allowed; }
 .input--error { border-color: var(--danger); }
 .field__error { color: var(--danger); font-size: 9px; }
+.client-autocomplete { position: relative; }
+.client-autocomplete__options { position: absolute; z-index: 10; inset: calc(100% + 4px) 0 auto; display: grid; max-height: 220px; overflow-y: auto; padding: 5px; border: 1px solid var(--line); border-radius: 7px; background: white; box-shadow: 0 8px 20px rgba(23,23,20,.12); }
+.client-autocomplete__option { border-radius: 4px; padding: 9px 10px; color: var(--ink); font-size: 11px; cursor: pointer; }
+.client-autocomplete__option:hover, .client-autocomplete__option.is-active { background: var(--canvas); }
+.client-autocomplete__message { padding: 9px 10px; color: var(--muted); font-size: 10px; }
 .searchable-select { position: relative; }
 .searchable-select__trigger { display: flex; align-items: center; justify-content: space-between; text-align: left; cursor: pointer; }
 .searchable-select__trigger > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

@@ -1,4 +1,6 @@
-import { useState, type ButtonHTMLAttributes, type HTMLInputTypeAttribute } from "react";
+import { useEffect, useState, type ButtonHTMLAttributes, type HTMLInputTypeAttribute } from "react";
+import Odontogram, { type ToothRecord } from "./Odontogram";
+import SearchableSelect from "./SearchableSelect";
 
 type WorkNature = "" | "Digital" | "Físico";
 
@@ -13,6 +15,7 @@ interface WorkDraft {
   id: string;
   type: string;
   teeth: number[];
+  toothIds: (string | number)[];
   material: string;
   color: string;
   physicalMaterials: PhysicalMaterial[];
@@ -43,8 +46,25 @@ interface NewWorkSubmission {
 }
 
 interface NewWorkProps {
+  accountType: unknown;
+  userId: unknown;
+  workTypes: WorkType[];
+  teeth: ToothRecord[];
+  materials: string[];
+  colors: string[];
   onCancel: () => void;
   onSubmit: (work: NewWorkSubmission) => void;
+}
+
+interface WorkType {
+  workTypeId: string | number;
+  name: string;
+  description: string;
+}
+
+interface ClientOption {
+  id: string;
+  name: string;
 }
 
 interface FieldProps {
@@ -141,35 +161,6 @@ function Button({
   );
 }
 
-interface OdontogramProps {
-  selected: number[];
-  onToggle: (tooth: number) => void;
-}
-
-const toothNumbers = [
-  18, 17, 16, 15, 14, 13, 12, 11,
-  21, 22, 23, 24, 25, 26, 27, 28,
-  38, 37, 36, 35, 34, 33, 32, 31,
-  41, 42, 43, 44, 45, 46, 47, 48,
-];
-
-function Odontogram({ selected, onToggle }: OdontogramProps) {
-  return (
-    <div className="odontogram">
-      {toothNumbers.map((tooth) => (
-        <button
-          className={selected.includes(tooth) ? "selected" : ""}
-          key={tooth}
-          onClick={() => onToggle(tooth)}
-          type="button"
-        >
-          {tooth}
-        </button>
-      ))}
-    </div>
-  );
-}
-
 interface FileUploadModalProps {
   title: string;
   onClose: () => void;
@@ -204,15 +195,67 @@ function createWorkDraft(): WorkDraft {
     id: `NEW-${Date.now()}`,
     type: "",
     teeth: [],
+    toothIds: [],
     material: "",
     color: "",
     physicalMaterials: [],
   };
 }
 
-export default function NewWork({ onCancel, onSubmit }: NewWorkProps) {
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function getClientName(client: Record<string, unknown>): string | null {
+  for (const key of ["name", "clientName", "client_name", "clinicName", "clinic_name", "nome", "nomeCliente", "nome_cliente"]) {
+    const value = client[key];
+    if (typeof value === "string" && value.trim()) {
+      return value.trim();
+    }
+  }
+  return null;
+}
+
+function getClientOptions(data: unknown): ClientOption[] {
+  if (Array.isArray(data)) {
+    return data.flatMap((item) => isRecord(item) ? getClientOptions(item) : []);
+  }
+
+  if (!isRecord(data)) {
+    return [];
+  }
+
+  const name = getClientName(data);
+  if (name) {
+    const id = data.id ?? data.clientId ?? data.client_id ?? data._id;
+    return [{ id: typeof id === "string" || typeof id === "number" ? String(id) : name, name }];
+  }
+
+  for (const key of ["clients", "data", "result", "results", "client"]) {
+    if (key in data) {
+      const clients = getClientOptions(data[key]);
+      if (clients.length > 0) {
+        return clients;
+      }
+    }
+  }
+
+  return [];
+}
+
+export default function NewWork({ accountType, userId, workTypes, teeth, materials, colors, onCancel, onSubmit }: NewWorkProps) {
   const [nature, setNature] = useState<WorkNature>("");
-  const [client, setClient] = useState("");
+  const [clientQuery, setClientQuery] = useState("");
+  const [selectedClient, setSelectedClient] = useState<ClientOption | null>(null);
+  const [clientOptions, setClientOptions] = useState<ClientOption[]>([]);
+  const [clientDropdownOpen, setClientDropdownOpen] = useState(false);
+  const [activeClientIndex, setActiveClientIndex] = useState(0);
+  const [clientSearchLoading, setClientSearchLoading] = useState(false);
+  const [clientSearchError, setClientSearchError] = useState("");
+  const [clientLookupError, setClientLookupError] = useState("");
+  const [clientLookupLoading, setClientLookupLoading] = useState(false);
+  const client = selectedClient?.name ?? "";
+  const isClientAccount = typeof accountType === "string" && accountType.toLowerCase() === "client";
   const [dentist, setDentist] = useState("");
   const [patient, setPatient] = useState("");
   const [sex, setSex] = useState("");
@@ -223,10 +266,130 @@ export default function NewWork({ onCancel, onSubmit }: NewWorkProps) {
   const [submitted, setSubmitted] = useState(false);
   const [uploadOpen, setUploadOpen] = useState(false);
   const [uploadedFiles, setUploadedFiles] = useState<string[]>([]);
+  useEffect(() => {
+    if (!isClientAccount) {
+      return;
+    }
+
+    if (
+      (typeof userId !== "string" && typeof userId !== "number") ||
+      !String(userId).trim()
+    ) {
+      setClientLookupError("Não foi possível identificar o utilizador.");
+      console.error("Client lookup failed: user ID is missing from the token.");
+      return;
+    }
+
+    const controller = new AbortController();
+    setClientLookupLoading(true);
+    setClientLookupError("");
+
+    async function loadClient() {
+      try {
+        const response = await fetch(
+          `/backoffice/api/clients/by-user-id/${encodeURIComponent(String(userId))}/`,
+          { signal: controller.signal },
+        );
+        if (!response.ok) {
+          throw new Error(`Client lookup failed (${response.status}).`);
+        }
+
+        const data: unknown = await response.json();
+        const [clientOption] = getClientOptions(data);
+        if (!clientOption) {
+          throw new Error("Client lookup returned no client details.");
+        }
+
+        setSelectedClient(clientOption);
+        setClientQuery(clientOption.name);
+      } catch (error) {
+        if (!controller.signal.aborted) {
+          setClientLookupError("Não foi possível carregar os dados do cliente.");
+          console.error("Client lookup failed:", error);
+        }
+      } finally {
+        if (!controller.signal.aborted) {
+          setClientLookupLoading(false);
+        }
+      }
+    }
+
+    void loadClient();
+    return () => controller.abort();
+  }, [isClientAccount, userId]);
+
+  useEffect(() => {
+    const query = clientQuery.trim();
+    if (isClientAccount || !query || selectedClient?.name === query) {
+      setClientOptions([]);
+      setClientSearchLoading(false);
+      setClientSearchError("");
+      return;
+    }
+
+    const controller = new AbortController();
+    const timeout = window.setTimeout(async () => {
+      setClientSearchLoading(true);
+      setClientSearchError("");
+      try {
+        const response = await fetch(
+          `/backoffice/api/clients/search/${encodeURIComponent(query)}/`,
+          { signal: controller.signal },
+        );
+        if (!response.ok) {
+          throw new Error(`Client search failed (${response.status}).`);
+        }
+
+        const data: unknown = await response.json();
+        setClientOptions(getClientOptions(data));
+        setActiveClientIndex(0);
+      } catch (error) {
+        if (!controller.signal.aborted) {
+          setClientSearchError("Não foi possível pesquisar clientes.");
+          setClientOptions([]);
+          console.error("Client search failed:", error);
+        }
+      } finally {
+        if (!controller.signal.aborted) {
+          setClientSearchLoading(false);
+        }
+      }
+    }, 250);
+
+    return () => {
+      window.clearTimeout(timeout);
+      controller.abort();
+    };
+  }, [clientQuery, isClientAccount, selectedClient]);
+
   const activeWork = works.find((work) => work.id === activeWorkId) ?? works[0];
   const updateWork = (changes: Partial<typeof activeWork>) => setWorks((current) => current.map((work) => work.id === activeWork.id ? { ...work, ...changes } : work));
-  const toggleTooth = (tooth: number) => updateWork({ teeth: activeWork.teeth.includes(tooth) ? activeWork.teeth.filter((item) => item !== tooth) : [...activeWork.teeth, tooth] });
-  const invalid = !client.trim() || !patient.trim() || !appointment || !nature ||
+  const toggleTooth = (tooth: number) => {
+    const record = teeth.find((item) => Number(item.name) === tooth);
+    const toothId = record?.toothId;
+    if (toothId === undefined) {
+      console.error(`Cannot select tooth ${tooth}: database ID is missing.`);
+      return;
+    }
+
+    setWorks((current) => current.map((work) => {
+      if (work.id !== activeWork.id) {
+        return work;
+      }
+
+      const isSelected = work.teeth.includes(tooth);
+      return {
+        ...work,
+        teeth: isSelected
+          ? work.teeth.filter((item) => item !== tooth)
+          : [...work.teeth, tooth],
+        toothIds: isSelected
+          ? work.toothIds.filter((id) => id !== toothId)
+          : [...work.toothIds, toothId],
+      };
+    }));
+  };
+  const invalid = !selectedClient || !patient.trim() || !appointment || !nature ||
     works.length === 0 ||
     works.some((work) =>
       !work.type ||
@@ -299,13 +462,84 @@ export default function NewWork({ onCancel, onSubmit }: NewWorkProps) {
             <div className="form-section__number">01</div><div className="form-section__body">
               <div className="section-title"><span className="eyebrow">CONTEXTO</span><h2>Cliente e paciente</h2><p>Identifique a origem do pedido e a pessoa a tratar.</p></div>
               <div className="field-grid">
-                <Field
-                  label="Cliente ou clínica"
-                  value={client}
-                  onChange={setClient}
-                  placeholder="Nome da clínica"
-                  error={submitted && !client.trim() ? "Indique o cliente." : undefined}
-                />
+                <div className="field">
+                  <label className="field__label" htmlFor="client-search">Cliente ou clínica</label>
+                  <div className="client-autocomplete">
+                    <input
+                      id="client-search"
+                      className="input"
+                      role="combobox"
+                      aria-autocomplete="list"
+                      aria-expanded={clientDropdownOpen && !isClientAccount}
+                      aria-controls="client-options"
+                      aria-activedescendant={clientDropdownOpen && clientOptions[activeClientIndex]
+                        ? `client-option-${encodeURIComponent(clientOptions[activeClientIndex].id)}-${activeClientIndex}`
+                        : undefined}
+                      aria-busy={clientSearchLoading || clientLookupLoading}
+                      value={clientQuery}
+                      onFocus={() => setClientDropdownOpen(true)}
+                      onBlur={() => setClientDropdownOpen(false)}
+                      onKeyDown={(event) => {
+                        if (event.key === "Escape") {
+                          setClientDropdownOpen(false);
+                        } else if (event.key === "ArrowDown" && clientOptions.length > 0) {
+                          event.preventDefault();
+                          setActiveClientIndex((index) => Math.min(index + 1, clientOptions.length - 1));
+                        } else if (event.key === "ArrowUp" && clientOptions.length > 0) {
+                          event.preventDefault();
+                          setActiveClientIndex((index) => Math.max(index - 1, 0));
+                        } else if (event.key === "Enter" && clientOptions[activeClientIndex]) {
+                          event.preventDefault();
+                          const option = clientOptions[activeClientIndex];
+                          setSelectedClient(option);
+                          setClientQuery(option.name);
+                          setClientOptions([]);
+                          setClientDropdownOpen(false);
+                        }
+                      }}
+                      onChange={(event) => {
+                        setClientQuery(event.target.value);
+                        setSelectedClient(null);
+                        setClientOptions([]);
+                        setActiveClientIndex(0);
+                        setClientDropdownOpen(true);
+                      }}
+                      placeholder={isClientAccount ? "A carregar cliente…" : "Pesquisar cliente ou clínica"}
+                      disabled={isClientAccount}
+                    />
+                    {clientDropdownOpen && !isClientAccount && clientQuery.trim() && !selectedClient && (
+                      <div className="client-autocomplete__options" id="client-options" role="listbox">
+                        {clientSearchLoading && <span className="client-autocomplete__message">A pesquisar clientes…</span>}
+                        {!clientSearchLoading && clientOptions.map((option, index) => (
+                          <div
+                            className={`client-autocomplete__option ${index === activeClientIndex ? "is-active" : ""}`}
+                            id={`client-option-${encodeURIComponent(option.id)}-${index}`}
+                            key={`${option.id}:${option.name}`}
+                            role="option"
+                            aria-selected={index === activeClientIndex}
+                            onMouseDown={(event) => event.preventDefault()}
+                            onMouseEnter={() => setActiveClientIndex(index)}
+                            onClick={() => {
+                              setSelectedClient(option);
+                              setClientQuery(option.name);
+                              setClientOptions([]);
+                              setClientDropdownOpen(false);
+                            }}
+                          >
+                            {option.name}
+                          </div>
+                        ))}
+                        {!clientSearchLoading && !clientSearchError && clientOptions.length === 0 && (
+                          <span className="client-autocomplete__message">Nenhum cliente encontrado.</span>
+                        )}
+                        {clientSearchError && <span className="client-autocomplete__message">{clientSearchError}</span>}
+                      </div>
+                    )}
+                  </div>
+                  {submitted && !selectedClient && <span className="field__error">Selecione um cliente da lista.</span>}
+                  {clientLookupLoading && <span className="client-autocomplete__message">A carregar dados do cliente…</span>}
+                  {clientLookupError && <span className="field__error">{clientLookupError}</span>}
+                </div>
                 <Field label="Dentista responsável" value={dentist} onChange={setDentist} placeholder="Nome do dentista" />
                 <Field
                   label="Paciente"
@@ -328,7 +562,24 @@ export default function NewWork({ onCancel, onSubmit }: NewWorkProps) {
                 {works.map((work, index) => <button type="button" className={work.id === activeWork.id ? "is-active" : ""} key={work.id} onClick={() => setActiveWorkId(work.id)}><span>{String.fromCharCode(65 + index)}</span><strong>{work.type || "Tipo por selecionar"}</strong><small>{work.teeth.length ? `${work.teeth.length} dente${work.teeth.length === 1 ? "" : "s"}` : "Sem dentes"}</small></button>)}
               </div>
               <div className="work-draft-label"><span className="field__label">Tipo do trabalho {String.fromCharCode(65 + works.findIndex((work) => work.id === activeWork.id))}</span>{works.length > 1 && <button type="button" onClick={removeActiveWork}>Remover este trabalho</button>}</div>
-              <div className="choice-chips">{["Coroa", "Goteira", "Faceta", "Ponte", "Prótese acrílica", "Provisório"].map((type) => <button type="button" className={activeWork.type === type ? "selected" : ""} key={type} onClick={() => updateWork({ type })}>{activeWork.type === type ? "✓ " : ""}{type}</button>)}</div>
+              <div className="choice-chips">
+                {workTypes.map((workType) => (
+                  <button
+                    type="button"
+                    className={activeWork.type === workType.name ? "selected" : ""}
+                    key={workType.workTypeId}
+                    title={workType.description}
+                    aria-label={`${workType.name}: ${workType.description}`}
+                    onClick={() => updateWork({ type: workType.name })}
+                  >
+                    {activeWork.type === workType.name ? "✓ " : ""}
+                    {workType.name}
+                  </button>
+                ))}
+                {workTypes.length === 0 && (
+                  <span className="field__error">Não existem tipos de trabalho disponíveis.</span>
+                )}
+              </div>
               <span className="field__label nature-label">Natureza do trabalho</span>
               <div className="nature-cards"><button type="button" className={nature === "Digital" ? "selected" : ""} onClick={() => setNature("Digital")}><span>3D</span><strong>Digital</strong><small>Ficheiros STL e fluxo CAD/CAM</small></button><button type="button" className={nature === "Físico" ? "selected" : ""} onClick={() => setNature("Físico")}><span>BOX</span><strong>Físico</strong><small>Impressões ou modelos enviados</small></button></div>
               {submitted && !nature && <span className="field__error">Selecione a natureza do trabalho.</span>}
@@ -337,7 +588,7 @@ export default function NewWork({ onCancel, onSubmit }: NewWorkProps) {
           <section className="panel form-section">
             <div className="form-section__number">03</div><div className="form-section__body">
               <div className="section-title"><span className="eyebrow">ODONTOGRAMA · TRABALHO {String.fromCharCode(65 + works.findIndex((work) => work.id === activeWork.id))}</span><h2>Selecione os dentes</h2><p>Esta seleção aplica-se apenas a {activeWork.type}.</p></div>
-              <Odontogram selected={activeWork.teeth} onToggle={toggleTooth} />
+              <Odontogram selected={activeWork.teeth} onToggle={toggleTooth} teeth={teeth} />
               {submitted && activeWork.teeth.length === 0 && <span className="field__error">Selecione pelo menos um dente para este trabalho.</span>}
             </div>
           </section>
@@ -345,18 +596,18 @@ export default function NewWork({ onCancel, onSubmit }: NewWorkProps) {
             <div className="form-section__number">04</div><div className="form-section__body">
               <div className="section-title"><span className="eyebrow">DETALHES TÉCNICOS · TRABALHO {String.fromCharCode(65 + works.findIndex((work) => work.id === activeWork.id))}</span><h2>Materiais, cor e ficheiros</h2></div>
               <div className="field-grid">
-                <SelectField
+                <SearchableSelect
                   label="Material"
                   value={activeWork.material}
                   onChange={(material) => updateWork({ material })}
-                  options={["Zircónia multicamada", "Dissilicato de lítio", "PMMA"]}
+                  options={materials}
                   error={submitted && !activeWork.material ? "Selecione o material." : undefined}
                 />
-                <SelectField
+                <SearchableSelect
                   label="Cor"
                   value={activeWork.color}
                   onChange={(color) => updateWork({ color })}
-                  options={["VITA A1", "VITA A2", "VITA A3", "Transparente"]}
+                  options={colors}
                   error={submitted && !activeWork.color ? "Selecione a cor." : undefined}
                 />
                 <Field label="Próxima consulta *" type="datetime-local" value={appointment} onChange={setAppointment} error={submitted && !appointment ? "Indique a próxima consulta." : undefined} />
