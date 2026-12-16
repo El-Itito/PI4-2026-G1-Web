@@ -1,10 +1,15 @@
 import { useState } from "react";
 
+export interface SearchableOption {
+  id: string | number;
+  name: string;
+}
+
 interface SearchableSelectProps {
   label: string;
   value: string;
-  options: string[];
-  onChange: (value: string) => void;
+  options: SearchableOption[];
+  onChange: (option: SearchableOption) => void;
   placeholder?: string;
   error?: string;
 }
@@ -20,7 +25,7 @@ export default function SearchableSelect({
   const [isOpen, setIsOpen] = useState(false);
   const [query, setQuery] = useState("");
   const filteredOptions = options.filter((option) =>
-    option.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()),
+    option.name.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()),
   );
 
   const close = () => {
@@ -67,16 +72,16 @@ export default function SearchableSelect({
                   <button
                     type="button"
                     role="option"
-                    aria-selected={value === option}
-                    className={value === option ? "is-selected" : ""}
-                    key={option}
+                    aria-selected={value === option.name}
+                    className={value === option.name ? "is-selected" : ""}
+                    key={option.id}
                     onClick={() => {
                       onChange(option);
                       close();
                     }}
                   >
-                    {option}
-                    {value === option && <small>Selecionado</small>}
+                    {option.name}
+                    {value === option.name && <small>Selecionado</small>}
                   </button>
                 ))}
                 {filteredOptions.length === 0 && <p>Nenhuma opção encontrada.</p>}

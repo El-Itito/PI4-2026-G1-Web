@@ -253,3 +253,63 @@ def colors(request):
         result = {"message": response.text}
 
     return JsonResponse(result, safe=False, status=response.status_code)
+
+
+def create_work_order(request):
+    if request.method != "POST":
+        return JsonResponse({"error": "POST required"}, status=405)
+
+    try:
+        data = json.loads(request.body)
+    except (json.JSONDecodeError, UnicodeDecodeError):
+        return JsonResponse({"error": "Invalid JSON"}, status=400)
+
+    if not isinstance(data, dict):
+        return JsonResponse({"error": "Expected a JSON object"}, status=400)
+
+    try:
+        response = requests.post(
+            f"{API_URL}work-orders",
+            json=data,
+            cookies=request.COOKIES,
+            timeout=(3, 10),
+        )
+    except requests.RequestException:
+        return JsonResponse({"error": "Work order service unavailable"}, status=502)
+
+    try:
+        result = response.json()
+    except ValueError:
+        result = {"message": response.text}
+
+    return JsonResponse(result, safe=False, status=response.status_code)
+
+
+def create_work(request):
+    if request.method != "POST":
+        return JsonResponse({"error": "POST required"}, status=405)
+
+    try:
+        data = json.loads(request.body)
+    except (json.JSONDecodeError, UnicodeDecodeError):
+        return JsonResponse({"error": "Invalid JSON"}, status=400)
+
+    if not isinstance(data, dict):
+        return JsonResponse({"error": "Expected a JSON object"}, status=400)
+
+    try:
+        response = requests.post(
+            f"{API_URL}works",
+            json=data,
+            cookies=request.COOKIES,
+            timeout=(3, 10),
+        )
+    except requests.RequestException:
+        return JsonResponse({"error": "Work service unavailable"}, status=502)
+
+    try:
+        result = response.json()
+    except ValueError:
+        result = {"message": response.text}
+
+    return JsonResponse(result, safe=False, status=response.status_code)

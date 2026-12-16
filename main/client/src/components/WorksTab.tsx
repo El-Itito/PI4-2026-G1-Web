@@ -1,15 +1,12 @@
 import { useEffect, useState } from "react";
-import NewWork from "./NewWork";
+import NewWork, { type SubmittedWorkSummary } from "./NewWork";
 import type { ToothRecord } from "./Odontogram";
+import type { SearchableOption } from "./SearchableSelect";
 
 interface WorkType {
     workTypeId: string | number;
     name: string;
     description: string;
-}
-
-interface WorkCatalogItem {
-    name: string;
 }
 
 interface WorksTabProps {
@@ -21,7 +18,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
     return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-function parseCatalog(data: unknown, catalogName: string): WorkCatalogItem[] {
+function parseCatalog(data: unknown, catalogName: "materials" | "colors"): SearchableOption[] {
     if (!Array.isArray(data)) {
         throw new Error(`${catalogName} response must be an array.`);
     }
@@ -31,14 +28,16 @@ function parseCatalog(data: unknown, catalogName: string): WorkCatalogItem[] {
             throw new Error(`${catalogName} response contains an invalid entry at index ${index}.`);
         }
 
-        const name = item.name ??
-            item[`${catalogName.slice(0, -1)}Name`] ??
-            item[`${catalogName.slice(0, -1)}_name`];
-        if (typeof name !== "string" || !name.trim()) {
+        const singularName = catalogName === "materials" ? "material" : "color";
+        const name = item.name ?? item[`${singularName}Name`] ?? item[`${singularName}_name`];
+        const id = item.id ?? item[`${singularName}Id`] ?? item[`${singularName}_id`];
+        const validId = (typeof id === "number" && Number.isFinite(id)) ||
+            (typeof id === "string" && id.trim() !== "");
+        if (typeof name !== "string" || !name.trim() || !validId) {
             throw new Error(`${catalogName} response contains an invalid entry at index ${index}.`);
         }
 
-        return { name: name.trim() };
+        return { id, name: name.trim() };
     });
 }
 
@@ -97,11 +96,13 @@ function parseTeeth(data: unknown): ToothRecord[] {
 export default function WorksTab({ accountType, userId }: WorksTabProps) {
     const [isCreating, setIsCreating] = useState(true);
     const [submittedWorkId, setSubmittedWorkId] = useState<string | null>(null);
+    const [submittedWorks, setSubmittedWorks] = useState<SubmittedWorkSummary[]>([]);
+    const [successToast, setSuccessToast] = useState("");
     const [catalogs, setCatalogs] = useState<{
         workTypes: WorkType[];
         teeth: ToothRecord[];
-        materials: WorkCatalogItem[];
-        colors: WorkCatalogItem[];
+        materials: SearchableOption[];
+        colors: SearchableOption[];
     } | null>(null);
     const [loadError, setLoadError] = useState("");
     const [retryCount, setRetryCount] = useState(0);
@@ -179,11 +180,13 @@ export default function WorksTab({ accountType, userId }: WorksTabProps) {
                 userId={userId}
                 workTypes={catalogs.workTypes}
                 teeth={catalogs.teeth}
-                materials={catalogs.materials.map(({ name }) => name)}
-                colors={catalogs.colors.map(({ name }) => name)}
+                materials={catalogs.materials}
+                colors={catalogs.colors}
                 onCancel={() => setIsCreating(false)}
-                onSubmit={(work) => {
-                    setSubmittedWorkId(work.id);
+                onSubmit={(workOrderId, createdWorks) => {
+                    setSubmittedWorkId(workOrderId);
+                    setSubmittedWorks(createdWorks);
+                    setSuccessToast(`Encomenda ${workOrderId} e ${createdWorks.length} trabalho(s) criados com sucesso.`);
                     setIsCreating(false);
                 }}
             />
@@ -193,10 +196,27 @@ export default function WorksTab({ accountType, userId }: WorksTabProps) {
     return (
         <section>
             <h1>Trabalhos</h1>
-            {submittedWorkId && <p>Trabalho {submittedWorkId} submetido para teste.</p>}
+            {submittedWorkId && (
+                <article className="panel work-order-list__item">
+                    <strong>Encomenda {submittedWorkId}</strong>
+                    <ul>
+                        {submittedWorks.map((work, index) => (
+                            <li key={`${work.type}-${index}`}>
+                                {work.type} — dentes {work.teeth.join(", ")}
+                            </li>
+                        ))}
+                    </ul>
+                </article>
+            )}
             <button type="button" onClick={() => setIsCreating(true)}>
-                Testar criação de trabalho
+                Criar trabalho
             </button>
+            {successToast && (
+                <div className="toast" role="status" aria-live="polite">
+                    <span>{successToast}</span>
+                    <button type="button" onClick={() => setSuccessToast("")} aria-label="Fechar notificação">×</button>
+                </div>
+            )}
         </section>
     );
 }

@@ -392,7 +392,11 @@ textarea.input { min-height: 90px; resize: vertical; }
 .upload-list strong, .upload-list small { display: block; font-size: 10px; }
 .upload-list small { color: var(--success); font-size: 8px; margin-top: 3px; }
 .upload-list button { border: 0; background: transparent; color: var(--muted); font-size: 16px; }
-.toast { position: fixed; z-index: 60; right: 24px; bottom: 24px; background: var(--ink); color: white; border-left: 3px solid var(--gold); padding: 14px 20px; border-radius: 7px; box-shadow: 0 16px 50px rgba(0,0,0,.2); font-size: 11px; animation: toast-in .25s ease; }
+.toast { position: fixed; z-index: 60; right: 24px; bottom: 24px; display: flex; align-items: center; max-width: min(520px, calc(100vw - 48px)); background: var(--ink); color: white; border-left: 3px solid var(--gold); padding: 14px 20px; border-radius: 7px; box-shadow: 0 16px 50px rgba(0,0,0,.2); font-size: 11px; animation: toast-in .25s ease; }
+.toast--error { border-left-color: var(--danger); }
+.toast > button { border: 0; background: transparent; color: inherit; margin-left: 12px; font-size: 16px; }
+.work-form-fields { min-width: 0; margin: 0; padding: 0; border: 0; }
+.work-order-list__item { padding: 18px; margin: 16px 0; }
 @keyframes toast-in { from { transform: translateY(10px); opacity: 0; } }
 .form-progress { display: flex; align-items: center; max-width: 700px; margin: -5px 0 28px; }
 .form-progress > span { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; border: 1px solid var(--line); background: white; color: var(--muted); font-size: 9px; font-weight: 700; position: relative; }

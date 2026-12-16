@@ -13,4 +13,6 @@ urlpatterns = [
     path("api/teeth/", services.teeth, name="api_teeth"),
     path("api/materials/", services.materials, name="api_materials"),
     path("api/colors/", services.colors, name="api_colors"),
+    path("api/work-orders/", services.create_work_order, name="api_create_work_order"),
+    path("api/works/", services.create_work, name="api_create_work"),
 ]

@@ -1,8 +1,10 @@
-import { useEffect, useState, type ButtonHTMLAttributes, type HTMLInputTypeAttribute } from "react";
+import { useContext, useEffect, useState, type ButtonHTMLAttributes, type FormEvent, type HTMLInputTypeAttribute } from "react";
 import Odontogram, { type ToothRecord } from "./Odontogram";
-import SearchableSelect from "./SearchableSelect";
+import SearchableSelect, { type SearchableOption } from "./SearchableSelect";
+import { CSRFTokenContext } from "../contexts";
 
 type WorkNature = "" | "Digital" | "Físico";
+type PatientSex = "" | "F" | "M";
 
 interface PhysicalMaterial {
   id: string;
@@ -14,35 +16,27 @@ interface PhysicalMaterial {
 interface WorkDraft {
   id: string;
   type: string;
+  workTypeId?: string | number;
   teeth: number[];
   toothIds: (string | number)[];
   material: string;
+  materialId?: string | number;
   color: string;
+  colorId?: string | number;
+  additionalInformation: string;
   physicalMaterials: PhysicalMaterial[];
 }
 
-interface SubWork extends WorkDraft {
-  status: string;
-  stage: string;
-  assignee: string;
+interface PendingSubmission {
+  workOrderId: number;
+  works: WorkDraft[];
+  nature: WorkNature;
+  nextWorkIndex: number;
 }
 
-interface NewWorkSubmission {
-  id: string;
-  client: string;
-  dentist: string;
-  patient: string;
-  sex: string;
-  age: string;
+export interface SubmittedWorkSummary {
   type: string;
-  nature: WorkNature;
-  status: string;
-  stage: string;
-  assignee: string;
-  created: string;
-  appointment: string;
-  urgency: string;
-  subWorks: SubWork[];
+  teeth: number[];
 }
 
 interface NewWorkProps {
@@ -50,10 +44,10 @@ interface NewWorkProps {
   userId: unknown;
   workTypes: WorkType[];
   teeth: ToothRecord[];
-  materials: string[];
-  colors: string[];
+  materials: SearchableOption[];
+  colors: SearchableOption[];
   onCancel: () => void;
-  onSubmit: (work: NewWorkSubmission) => void;
+  onSubmit: (workOrderId: string, works: SubmittedWorkSummary[]) => void;
 }
 
 interface WorkType {
@@ -63,8 +57,94 @@ interface WorkType {
 }
 
 interface ClientOption {
-  id: string;
+  id?: string | number;
   name: string;
+}
+
+interface ToastMessage {
+  type: "success" | "error";
+  text: string;
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function requireNumericId(value: string | number | undefined, field: string): number {
+  if (typeof value === "string" && !value.trim()) {
+    throw new Error(`${field} does not have a valid database ID.`);
+  }
+  const id = typeof value === "number" ? value : Number(value);
+  if (!Number.isSafeInteger(id) || id < 0) {
+    throw new Error(`${field} does not have a valid database ID.`);
+  }
+  return id;
+}
+
+function hasNumericDatabaseId(value: string | number | undefined): boolean {
+  if (typeof value === "string" && !value.trim()) {
+    return false;
+  }
+  const id = Number(value);
+  return Number.isSafeInteger(id) && id >= 0;
+}
+
+function getResourceId(data: unknown, keys: string[]): number | undefined {
+  if (!isRecord(data)) {
+    return undefined;
+  }
+
+  for (const key of keys) {
+    const value = data[key];
+    if ((typeof value === "number" && Number.isSafeInteger(value)) ||
+        (typeof value === "string" && value.trim() !== "")) {
+      const id = Number(value);
+      if (Number.isSafeInteger(id) && id >= 0) {
+        return id;
+      }
+    }
+  }
+
+  for (const key of ["data", "result", "workOrder", "work_order"]) {
+    const id = getResourceId(data[key], keys);
+    if (id !== undefined) {
+      return id;
+    }
+  }
+
+  return undefined;
+}
+
+async function postJson(url: string, body: Record<string, unknown>, csrfToken: string): Promise<unknown> {
+  console.log(`POST ${url} JSON body:`, JSON.stringify(body, null, 2));
+  const response = await fetch(url, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "X-CSRFToken": csrfToken,
+    },
+    body: JSON.stringify(body),
+  });
+
+  let data: unknown;
+  try {
+    data = await response.json();
+  } catch {
+    const message = `Request failed (${response.status}): response was not valid JSON.`;
+    if (!response.ok) {
+      throw new Error(message);
+    }
+    throw new Error("The API returned an invalid JSON response.");
+  }
+
+  if (!response.ok) {
+    const message = isRecord(data)
+      ? data.error ?? data.message ?? data.detail
+      : undefined;
+    throw new Error(typeof message === "string" ? message : `Request failed (${response.status}).`);
+  }
+
+  return data;
 }
 
 interface FieldProps {
@@ -94,33 +174,6 @@ function Field({
         onChange={(event) => onChange(event.target.value)}
         placeholder={placeholder}
       />
-      {error && <span className="field__error">{error}</span>}
-    </label>
-  );
-}
-
-interface SelectFieldProps {
-  label: string;
-  value: string;
-  onChange: (value: string) => void;
-  options: string[];
-  error?: string;
-}
-
-function SelectField({ label, value, onChange, options, error }: SelectFieldProps) {
-  return (
-    <label className="field">
-      <span className="field__label">{label}</span>
-      <select
-        className="input"
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-      >
-        <option value="">Selecione…</option>
-        {options.map((option) => (
-          <option value={option} key={option}>{option}</option>
-        ))}
-      </select>
       {error && <span className="field__error">{error}</span>}
     </label>
   );
@@ -198,12 +251,9 @@ function createWorkDraft(): WorkDraft {
     toothIds: [],
     material: "",
     color: "",
+    additionalInformation: "",
     physicalMaterials: [],
   };
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 function getClientName(client: Record<string, unknown>): string | null {
@@ -214,6 +264,34 @@ function getClientName(client: Record<string, unknown>): string | null {
     }
   }
   return null;
+}
+
+function getClientId(client: Record<string, unknown>): string | number | undefined {
+  for (const key of ["clientId", "client_id", "clientID"]) {
+    const value = client[key];
+    if (typeof value === "string" || typeof value === "number") {
+      return value;
+    }
+  }
+
+  const nestedClient = client.client;
+  if (isRecord(nestedClient)) {
+    const nestedId = nestedClient.clientId ?? nestedClient.client_id ?? nestedClient.id;
+    if (typeof nestedId === "string" || typeof nestedId === "number") {
+      return nestedId;
+    }
+  } else if (typeof nestedClient === "string" || typeof nestedClient === "number") {
+    return nestedClient;
+  }
+
+  for (const key of ["id", "_id"]) {
+    const value = client[key];
+    if (typeof value === "string" || typeof value === "number") {
+      return value;
+    }
+  }
+
+  return undefined;
 }
 
 function getClientOptions(data: unknown): ClientOption[] {
@@ -227,8 +305,10 @@ function getClientOptions(data: unknown): ClientOption[] {
 
   const name = getClientName(data);
   if (name) {
-    const id = data.id ?? data.clientId ?? data.client_id ?? data._id;
-    return [{ id: typeof id === "string" || typeof id === "number" ? String(id) : name, name }];
+    return [{
+      id: getClientId(data),
+      name,
+    }];
   }
 
   for (const key of ["clients", "data", "result", "results", "client"]) {
@@ -244,6 +324,7 @@ function getClientOptions(data: unknown): ClientOption[] {
 }
 
 export default function NewWork({ accountType, userId, workTypes, teeth, materials, colors, onCancel, onSubmit }: NewWorkProps) {
+  const csrfToken = useContext(CSRFTokenContext);
   const [nature, setNature] = useState<WorkNature>("");
   const [clientQuery, setClientQuery] = useState("");
   const [selectedClient, setSelectedClient] = useState<ClientOption | null>(null);
@@ -258,12 +339,16 @@ export default function NewWork({ accountType, userId, workTypes, teeth, materia
   const isClientAccount = typeof accountType === "string" && accountType.toLowerCase() === "client";
   const [dentist, setDentist] = useState("");
   const [patient, setPatient] = useState("");
-  const [sex, setSex] = useState("");
+  const [sex, setSex] = useState<PatientSex>("");
   const [age, setAge] = useState("");
   const [appointment, setAppointment] = useState("");
+  const [patientExternalId, setPatientExternalId] = useState("");
   const [works, setWorks] = useState<WorkDraft[]>([createWorkDraft()]);
   const [activeWorkId, setActiveWorkId] = useState(works[0].id);
   const [submitted, setSubmitted] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [pendingSubmission, setPendingSubmission] = useState<PendingSubmission | null>(null);
+  const [toast, setToast] = useState<ToastMessage | null>(null);
   const [uploadOpen, setUploadOpen] = useState(false);
   const [uploadedFiles, setUploadedFiles] = useState<string[]>([]);
   useEffect(() => {
@@ -296,8 +381,8 @@ export default function NewWork({ accountType, userId, workTypes, teeth, materia
 
         const data: unknown = await response.json();
         const [clientOption] = getClientOptions(data);
-        if (!clientOption) {
-          throw new Error("Client lookup returned no client details.");
+        if (!clientOption || clientOption.id === undefined) {
+          throw new Error("Client lookup returned no client database ID.");
         }
 
         setSelectedClient(clientOption);
@@ -389,15 +474,98 @@ export default function NewWork({ accountType, userId, workTypes, teeth, materia
       };
     }));
   };
-  const invalid = !selectedClient || !patient.trim() || !appointment || !nature ||
+  const invalid = !selectedClient || !hasNumericDatabaseId(selectedClient.id) || !patient.trim() || !appointment || !nature ||
     works.length === 0 ||
+    (age.trim() !== "" && (!Number.isInteger(Number(age)) || Number(age) < 0)) ||
     works.some((work) =>
       !work.type ||
+      !hasNumericDatabaseId(work.workTypeId) ||
       !work.material ||
+      !hasNumericDatabaseId(work.materialId) ||
       !work.color ||
+      !hasNumericDatabaseId(work.colorId) ||
       work.teeth.length === 0 ||
+      work.toothIds.length !== work.teeth.length ||
+      work.toothIds.some((toothId) => !hasNumericDatabaseId(toothId)) ||
       work.physicalMaterials.some((item) => !item.description.trim() || !item.shippingDate)
     );
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setSubmitted(true);
+    setToast(null);
+    if (invalid || isSubmitting) {
+      return;
+    }
+
+    setIsSubmitting(true);
+    let pending = pendingSubmission;
+    try {
+      if (!pending) {
+        const orderResponse = await postJson("/backoffice/api/work-orders/", {
+          clientId: requireNumericId(selectedClient?.id, "Client"),
+          patientId: patient.trim(),
+          nextAppointmentDate: appointment.split("T", 1)[0],
+          patientExternalId: patientExternalId.trim(),
+          sex,
+          age: age.trim() ? Number(age) : 0,
+          creationDateTime: new Date().toISOString(),
+        }, csrfToken);
+        const workOrderId = getResourceId(orderResponse, [
+          "workOrderId",
+          "work_order_id",
+          "orderId",
+          "order_id",
+          "id",
+        ]);
+        if (workOrderId === undefined) {
+          throw new Error("Work order was created, but its database ID was missing from the response.");
+        }
+
+        pending = {
+          workOrderId,
+          works: works.map((work) => ({ ...work, teeth: [...work.teeth], toothIds: [...work.toothIds] })),
+          nature,
+          nextWorkIndex: 0,
+        };
+        setPendingSubmission(pending);
+      }
+
+      for (let index = pending.nextWorkIndex; index < pending.works.length; index += 1) {
+        const work = pending.works[index];
+        await postJson("/backoffice/api/works/", {
+          workOrderId: pending.workOrderId,
+          workTypeId: requireNumericId(work.workTypeId, "Work type"),
+          materialId: requireNumericId(work.materialId, "Material"),
+          status: "Por aprovar",
+          colorId: requireNumericId(work.colorId, "Color"),
+          additionalInformation: work.additionalInformation,
+          nature: pending.nature,
+          toothIds: work.toothIds.map((toothId) => requireNumericId(toothId, "Tooth")),
+        }, csrfToken);
+        pending = { ...pending, nextWorkIndex: index + 1 };
+        setPendingSubmission(pending);
+      }
+
+      setPendingSubmission(null);
+      onSubmit(
+        String(pending.workOrderId),
+        pending.works.map(({ type, teeth: selectedTeeth }) => ({
+          type,
+          teeth: selectedTeeth,
+        })),
+      );
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "Unknown error while creating the work order.";
+      console.error("Work order submission failed:", error);
+      const completed = pending?.nextWorkIndex ?? 0;
+      const partialMessage = pending
+        ? `A encomenda ${pending.workOrderId} já foi criada; ${completed} de ${pending.works.length} trabalhos foram guardados. Submeta novamente para continuar. `
+        : "";
+      setToast({ type: "error", text: `${partialMessage}${message}` });
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
   const addWork = () => {
     const work = createWorkDraft();
     setWorks((current) => [...current, work]);
@@ -421,43 +589,16 @@ export default function NewWork({ accountType, userId, workTypes, teeth, materia
   
     return (
     <div>
-      <button className="back-link" onClick={onCancel}>← Cancelar criação</button>
+      <button className="back-link" disabled={isSubmitting || pendingSubmission !== null} onClick={onCancel}>← Cancelar criação</button>
       <PageHeading eyebrow="NOVO PEDIDO" title="Criar trabalho" description="Preencha a prescrição clínica e indique quando será a próxima consulta." />
       <div className="form-progress"><span className="is-active">1 <small>Identificação</small></span><i /><span className="is-active">2 <small>Trabalho</small></span><i /><span className="is-active">3 <small>Especificações</small></span><i /><span>4 <small>Revisão</small></span></div>
       <form
         className="create-layout"
-        onSubmit={(event) => {
-          event.preventDefault();
-          setSubmitted(true);
-          if (invalid) return;
-          const orderId = `ID-${Date.now()}`;
-          const subWorks: SubWork[] = works.map((work, index) => ({
-            ...work,
-            id: `${orderId}-${String.fromCharCode(65 + index)}`,
-            status: "Por aprovar",
-            stage: "Avaliação inicial",
-            assignee: "Não atribuído",
-          }));
-          onSubmit({
-            id: orderId,
-            client,
-            dentist,
-            patient,
-            sex,
-            age,
-            type: subWorks.map((work) => work.type).join(" · "),
-            nature,
-            status: "Por aprovar",
-            stage: "Avaliação inicial",
-            assignee: "Não atribuído",
-            created: new Date().toLocaleDateString("pt-PT"),
-            appointment: new Date(appointment).toLocaleString("pt-PT", { dateStyle: "short", timeStyle: "short" }).replace(",", " ·"),
-            urgency: "normal",
-            subWorks,
-          });
-        }}
+        onSubmit={handleSubmit}
+        aria-busy={isSubmitting}
       >
-        <div className="form-main">
+        <fieldset className="work-form-fields" disabled={isSubmitting || pendingSubmission !== null}>
+          <div className="form-main">
           <section className="panel form-section">
             <div className="form-section__number">01</div><div className="form-section__body">
               <div className="section-title"><span className="eyebrow">CONTEXTO</span><h2>Cliente e paciente</h2><p>Identifique a origem do pedido e a pessoa a tratar.</p></div>
@@ -473,7 +614,7 @@ export default function NewWork({ accountType, userId, workTypes, teeth, materia
                       aria-expanded={clientDropdownOpen && !isClientAccount}
                       aria-controls="client-options"
                       aria-activedescendant={clientDropdownOpen && clientOptions[activeClientIndex]
-                        ? `client-option-${encodeURIComponent(clientOptions[activeClientIndex].id)}-${activeClientIndex}`
+                        ? `client-option-${encodeURIComponent(String(clientOptions[activeClientIndex].id ?? "missing"))}-${activeClientIndex}`
                         : undefined}
                       aria-busy={clientSearchLoading || clientLookupLoading}
                       value={clientQuery}
@@ -513,7 +654,7 @@ export default function NewWork({ accountType, userId, workTypes, teeth, materia
                         {!clientSearchLoading && clientOptions.map((option, index) => (
                           <div
                             className={`client-autocomplete__option ${index === activeClientIndex ? "is-active" : ""}`}
-                            id={`client-option-${encodeURIComponent(option.id)}-${index}`}
+                            id={`client-option-${encodeURIComponent(String(option.id ?? "missing"))}-${index}`}
                             key={`${option.id}:${option.name}`}
                             role="option"
                             aria-selected={index === activeClientIndex}
@@ -548,8 +689,28 @@ export default function NewWork({ accountType, userId, workTypes, teeth, materia
                   placeholder="Nome ou identificador"
                   error={submitted && !patient.trim() ? "Indique o paciente." : undefined}
                 />
+                <Field
+                  label="Identificador externo do paciente"
+                  value={patientExternalId}
+                  onChange={setPatientExternalId}
+                  placeholder="Opcional"
+                />
                 <div className="field-grid field-grid--compact">
-                  <SelectField label="Sexo" value={sex} onChange={setSex} options={["Feminino", "Masculino", "Outro"]} />
+                  <label className="field">
+                    <span className="field__label">Sexo</span>
+                    <select
+                      className="input"
+                      value={sex}
+                      onChange={(event) => {
+                        const value = event.target.value;
+                        setSex(value === "F" || value === "M" ? value : "");
+                      }}
+                    >
+                      <option value="">Selecione…</option>
+                      <option value="F">Feminino</option>
+                      <option value="M">Masculino</option>
+                    </select>
+                  </label>
                   <Field label="Idade" type="number" value={age} onChange={setAge} />
                 </div>
               </div>
@@ -570,7 +731,7 @@ export default function NewWork({ accountType, userId, workTypes, teeth, materia
                     key={workType.workTypeId}
                     title={workType.description}
                     aria-label={`${workType.name}: ${workType.description}`}
-                    onClick={() => updateWork({ type: workType.name })}
+                    onClick={() => updateWork({ type: workType.name, workTypeId: workType.workTypeId })}
                   >
                     {activeWork.type === workType.name ? "✓ " : ""}
                     {workType.name}
@@ -580,6 +741,9 @@ export default function NewWork({ accountType, userId, workTypes, teeth, materia
                   <span className="field__error">Não existem tipos de trabalho disponíveis.</span>
                 )}
               </div>
+              {submitted && !hasNumericDatabaseId(activeWork.workTypeId) && (
+                <span className="field__error">Selecione o tipo de trabalho.</span>
+              )}
               <span className="field__label nature-label">Natureza do trabalho</span>
               <div className="nature-cards"><button type="button" className={nature === "Digital" ? "selected" : ""} onClick={() => setNature("Digital")}><span>3D</span><strong>Digital</strong><small>Ficheiros STL e fluxo CAD/CAM</small></button><button type="button" className={nature === "Físico" ? "selected" : ""} onClick={() => setNature("Físico")}><span>BOX</span><strong>Físico</strong><small>Impressões ou modelos enviados</small></button></div>
               {submitted && !nature && <span className="field__error">Selecione a natureza do trabalho.</span>}
@@ -599,16 +763,16 @@ export default function NewWork({ accountType, userId, workTypes, teeth, materia
                 <SearchableSelect
                   label="Material"
                   value={activeWork.material}
-                  onChange={(material) => updateWork({ material })}
+                  onChange={(material) => updateWork({ material: material.name, materialId: material.id })}
                   options={materials}
-                  error={submitted && !activeWork.material ? "Selecione o material." : undefined}
+                  error={submitted && !hasNumericDatabaseId(activeWork.materialId) ? "Selecione o material." : undefined}
                 />
                 <SearchableSelect
                   label="Cor"
                   value={activeWork.color}
-                  onChange={(color) => updateWork({ color })}
+                  onChange={(color) => updateWork({ color: color.name, colorId: color.id })}
                   options={colors}
-                  error={submitted && !activeWork.color ? "Selecione a cor." : undefined}
+                  error={submitted && !hasNumericDatabaseId(activeWork.colorId) ? "Selecione a cor." : undefined}
                 />
                 <Field label="Próxima consulta *" type="datetime-local" value={appointment} onChange={setAppointment} error={submitted && !appointment ? "Indique a próxima consulta." : undefined} />
               </div>
@@ -649,16 +813,34 @@ export default function NewWork({ accountType, userId, workTypes, teeth, materia
                   Selecione a natureza do trabalho para continuar.
                 </div>
               )}
-              <label className="field"><span className="field__label">Notas e informação adicional</span><textarea className="input" placeholder="Indicações para o laboratório…" /></label>
+              <label className="field">
+                <span className="field__label">Notas e informação adicional</span>
+                <textarea
+                  className="input"
+                  value={activeWork.additionalInformation}
+                  onChange={(event) => updateWork({ additionalInformation: event.target.value })}
+                  placeholder="Indicações para o laboratório…"
+                />
+              </label>
             </div>
           </section>
-        </div>
+          </div>
+        </fieldset>
         <aside className="panel order-summary">
           <span className="eyebrow">RESUMO</span><h2>Novo pedido</h2>
           <dl><div><dt>Cliente</dt><dd>{client.trim() || "Por preencher"}</dd></div><div><dt>Dentista</dt><dd>{dentist.trim() || "Por indicar"}</dd></div><div><dt>Paciente</dt><dd>{patient || "Por preencher"}</dd></div><div><dt>Trabalhos incluídos</dt><dd>{works.length}</dd></div>{works.map((work, index) => <div key={work.id}><dt>Trabalho {String.fromCharCode(65 + index)}</dt><dd>{work.type || "Tipo por selecionar"} · {work.teeth.join(", ") || "Sem dentes"}<small>{work.material || "Material por selecionar"} · {work.color || "Cor por selecionar"}{nature === "Físico" ? ` · ${work.physicalMaterials.length} materiais enviados` : ""}</small></dd></div>)}<div><dt>Natureza</dt><dd>{nature || "Por indicar"}</dd></div><div><dt>Próxima consulta</dt><dd>{appointment ? new Date(appointment).toLocaleString("pt-PT", { dateStyle: "short", timeStyle: "short" }).replace(",", " ·") : "Por indicar"}</dd></div></dl>
           {submitted && invalid && <div className="form-alert">Reveja os campos assinalados antes de submeter.</div>}
-          <Button type="submit">Submeter trabalho</Button><Button variant="ghost" onClick={onCancel}>Guardar rascunho</Button>
-          <small className="summary-note">Esta ação simula a submissão. Não será enviado qualquer email.</small>
+          {submitted && selectedClient && !hasNumericDatabaseId(selectedClient.id) && (
+            <div className="form-alert">O cliente selecionado não tem um ID de base de dados.</div>
+          )}
+          {submitted && age.trim() !== "" && (!Number.isInteger(Number(age)) || Number(age) < 0) && (
+            <div className="form-alert">Indique uma idade inteira válida.</div>
+          )}
+          <Button type="submit" disabled={isSubmitting}>
+            {isSubmitting ? "A guardar…" : pendingSubmission ? "Continuar criação" : "Submeter trabalho"}
+          </Button>
+          <Button variant="ghost" onClick={onCancel} disabled={isSubmitting || pendingSubmission !== null}>Guardar rascunho</Button>
+          {isSubmitting && <small className="summary-note">A criar a encomenda e os trabalhos…</small>}
         </aside>
       </form>
       {uploadOpen && (
@@ -670,6 +852,12 @@ export default function NewWork({ accountType, userId, workTypes, teeth, materia
             setUploadOpen(false);
           }}
         />
+      )}
+      {toast && (
+        <div className={`toast toast--${toast.type}`} role={toast.type === "error" ? "alert" : "status"} aria-live="polite">
+          <span>{toast.text}</span>
+          <button type="button" onClick={() => setToast(null)} aria-label="Fechar notificação">×</button>
+        </div>
       )}
     </div>
     );
