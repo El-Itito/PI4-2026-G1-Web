@@ -105,7 +105,7 @@ function getResourceId(data: unknown, keys: string[]): number | undefined {
     }
   }
 
-  for (const key of ["data", "result", "workOrder", "work_order"]) {
+  for (const key of ["data", "result", "workOrder", "work_order", "work"]) {
     const id = getResourceId(data[key], keys);
     if (id !== undefined) {
       return id;
@@ -126,15 +126,17 @@ async function postJson(url: string, body: Record<string, unknown>, csrfToken: s
     body: JSON.stringify(body),
   });
 
-  let data: unknown;
-  try {
-    data = await response.json();
-  } catch {
-    const message = `Request failed (${response.status}): response was not valid JSON.`;
-    if (!response.ok) {
-      throw new Error(message);
+  const responseText = await response.text();
+  let data: unknown = null;
+  if (responseText.trim()) {
+    try {
+      data = JSON.parse(responseText);
+    } catch {
+      if (!response.ok) {
+        throw new Error(`Request failed (${response.status}): ${responseText.slice(0, 200) || "non-JSON response"}`);
+      }
+      return null;
     }
-    throw new Error("The API returned an invalid JSON response.");
   }
 
   if (!response.ok) {
@@ -531,9 +533,10 @@ export default function NewWork({ accountType, userId, workTypes, teeth, materia
       }
 
       for (let index = pending.nextWorkIndex; index < pending.works.length; index += 1) {
+        const workOrderId = pending.workOrderId;
         const work = pending.works[index];
         await postJson("/backoffice/api/works/", {
-          workOrderId: pending.workOrderId,
+          workOrderId,
           workTypeId: requireNumericId(work.workTypeId, "Work type"),
           materialId: requireNumericId(work.materialId, "Material"),
           status: "Por aprovar",

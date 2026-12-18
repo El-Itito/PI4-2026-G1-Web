@@ -570,7 +570,45 @@ def create_work_order(request):
     return JsonResponse(result, safe=False, status=response.status_code)
 
 
+def work_order_detail(request, work_order_id):
+    if request.method != "GET":
+        return JsonResponse({"error": "GET required"}, status=405)
+
+    try:
+        response = requests.get(
+            f"{API_URL}work-orders/{work_order_id}",
+            cookies=request.COOKIES,
+            timeout=(3, 10),
+        )
+    except requests.RequestException:
+        return JsonResponse({"error": "Work order service unavailable"}, status=502)
+
+    try:
+        result = response.json()
+    except ValueError:
+        result = {"message": response.text}
+
+    return JsonResponse(result, safe=False, status=response.status_code)
+
+
 def create_work(request):
+    if request.method == "GET":
+        try:
+            response = requests.get(
+                f"{API_URL}works",
+                cookies=request.COOKIES,
+                timeout=(3, 10),
+            )
+        except requests.RequestException:
+            return JsonResponse({"error": "Work service unavailable"}, status=502)
+
+        try:
+            result = response.json()
+        except ValueError:
+            result = {"message": response.text}
+
+        return JsonResponse(result, safe=False, status=response.status_code)
+
     if request.method != "POST":
         return JsonResponse({"error": "POST required"}, status=405)
 
