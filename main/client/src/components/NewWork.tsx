@@ -543,7 +543,7 @@ export default function NewWork({ accountType, userId, workTypes, teeth, materia
           colorId: requireNumericId(work.colorId, "Color"),
           additionalInformation: work.additionalInformation,
           nature: pending.nature,
-          toothIds: work.toothIds.map((toothId) => requireNumericId(toothId, "Tooth")),
+          teeth: work.teeth,
         }, csrfToken);
         pending = { ...pending, nextWorkIndex: index + 1 };
         setPendingSubmission(pending);

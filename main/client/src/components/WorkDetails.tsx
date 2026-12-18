@@ -272,24 +272,12 @@ function OrderDetail({
 
         setFetchedSubWorks(matchingWorks.map((item, index) => {
           const base = baseSubWorks[index] ?? baseSubWorks[0];
-          const fallbackRawTeeth = pick(item, ["toothIds", "tooth_ids", "teeth"], []);
-          const teethValues = Array.isArray(fallbackRawTeeth) ? fallbackRawTeeth : [];
-          const teeth = teethValues
-            .map((tooth) => {
-                const toothRecord = isRecord(tooth) ? tooth : null;
-                const toothValue = toothRecord
-                  ? pick(toothRecord, ["toothId", "tooth_id", "id", "name"])
-                  : tooth;
-                const record = parsedTeeth.find((candidate) =>
-                  String(candidate.toothId) === String(toothValue)
-                  || candidate.name === String(toothValue),
-                );
-                const name = isRecord(tooth) ? pick(tooth, ["name"]) : undefined;
-                const resolvedName = typeof name === "string" ? name : record?.name;
-                const numericName = resolvedName && /^\d+$/.test(resolvedName) ? Number(resolvedName) : undefined;
-                const numericValue = typeof toothValue === "number" ? toothValue : Number(toothValue);
-                return numericName ?? (Number.isFinite(numericValue) ? numericValue : undefined);
-              }).filter((tooth): tooth is number => typeof tooth === "number" && Number.isFinite(tooth));
+          const rawTeeth = pick(item, ["teeth"], []);
+          const teeth = Array.isArray(rawTeeth)
+            ? rawTeeth
+                .map((tooth) => typeof tooth === "number" ? tooth : Number(tooth))
+                .filter((tooth) => Number.isFinite(tooth))
+            : [];
           const rawStatus = normalizeWorkStatus(pick(item, ["status"]));
           const workTypeId = pick(item, ["workTypeId", "work_type_id"]);
           const materialId = pick(item, ["materialId", "material_id"]);
@@ -409,9 +397,7 @@ function OrderDetail({
               <div><dt>Material</dt><dd>{activeWork.material}</dd></div><div><dt>Cor</dt><dd>{activeWork.color}</dd></div>
               <div><dt>Próxima consulta</dt><dd>{displayedOrder.appointment}</dd></div><div><dt>Dentes</dt><dd>{activeWork.teeth.join(", ")}</dd></div>
             </dl>
-            { (activeWork.nature ?? displayedOrder.nature) === "Digital" ? (
-              <div className="file-preview"><span className="file-preview__visual">STL</span><span><strong>scan_superior_maria.stl</strong><small>24,8 MB · Carregado em 02 ago</small></span><Button variant="ghost">Pré-visualizar</Button></div>
-            ) : (
+            { (activeWork.nature ?? displayedOrder.nature) === "Físico" && (
               <div className="physical-materials-detail">
                 <div><span className="eyebrow">MATERIAIS ENVIADOS</span><strong>{activeWork.physicalMaterials?.length ?? 0}</strong></div>
                 {activeWork.physicalMaterials?.length ? activeWork.physicalMaterials.map((item, index) => (
@@ -423,14 +409,6 @@ function OrderDetail({
           <section className="panel odontogram-card">
             <div className="section-title"><span className="eyebrow">ODONTOGRAMA</span><h2>Dentes selecionados</h2></div>
             <Odontogram selected={activeWork.teeth} onToggle={() => undefined} teeth={teethRecords.length ? teethRecords : [18,17,16,15,14,13,12,11,21,22,23,24,25,26,27,28,48,47,46,45,44,43,42,41,31,32,33,34,35,36,37,38].map((tooth, index) => ({ toothId: index + 1, name: String(tooth) }))} readonly />
-          </section>
-          <section className="panel timeline-card">
-            <div className="section-title"><span className="eyebrow">HISTÓRICO</span><h2>Linha temporal</h2></div>
-            <div className="mini-timeline">
-              <p><i /><span><strong>Trabalho criado</strong><small>02 ago · 09:12 · Clínica Exemplo</small></span></p>
-              <p><i /><span><strong>Aceite pelo laboratório</strong><small>02 ago · 10:04{client ? "" : " · Marta Silva"}</small></span></p>
-              <p><i className="active" /><span><strong>Produção iniciada</strong><small>05 ago · 09:14</small></span></p>
-            </div>
           </section>
         </div>
       )}
