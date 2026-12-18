@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
-import NewWork, { type SubmittedWorkSummary } from "./NewWork";
+import NewWork from "./NewWork";
 import Orders, { type Order, type Role } from "./Orders";
+import WorkDetails from "./WorkDetails";
 import type { ToothRecord } from "./Odontogram";
 import type { SearchableOption } from "./SearchableSelect";
 
@@ -8,11 +9,6 @@ interface WorkType {
   workTypeId: string | number;
   name: string;
   description: string;
-}
-
-
-interface WorkCatalogItem {
-  name: string;
 }
 
 interface WorksTabProps {
@@ -33,34 +29,27 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 function parseCatalog(data: unknown, catalogName: "materials" | "colors"): SearchableOption[] {
-    if (!Array.isArray(data)) {
-        throw new Error(`${catalogName} response must be an array.`);
-    }
+  if (!Array.isArray(data)) {
+    throw new Error(`${catalogName} response must be an array.`);
+  }
 
-    return data.map((item, index) => {
-        if (!isRecord(item)) {
-            throw new Error(`${catalogName} response contains an invalid entry at index ${index}.`);
-    }
-
-    const name =
-      item.name ??
-      item[`${catalogName.slice(0, -1)}Name`] ??
-      item[`${catalogName.slice(0, -1)}_name`];
-    if (typeof name !== "string" || !name.trim()) {
+  const singularName = catalogName === "materials" ? "material" : "color";
+  return data.map((item, index) => {
+    if (!isRecord(item)) {
       throw new Error(`${catalogName} response contains an invalid entry at index ${index}.`);
     }
 
-        const singularName = catalogName === "materials" ? "material" : "color";
-        const name = item.name ?? item[`${singularName}Name`] ?? item[`${singularName}_name`];
-        const id = item.id ?? item[`${singularName}Id`] ?? item[`${singularName}_id`];
-        const validId = (typeof id === "number" && Number.isFinite(id)) ||
-            (typeof id === "string" && id.trim() !== "");
-        if (typeof name !== "string" || !name.trim() || !validId) {
-            throw new Error(`${catalogName} response contains an invalid entry at index ${index}.`);
-        }
+    const name = item.name ?? item[`${singularName}Name`] ?? item[`${singularName}_name`];
+    const id = item.id ?? item[`${singularName}Id`] ?? item[`${singularName}_id`];
+    const validId =
+      (typeof id === "number" && Number.isFinite(id)) ||
+      (typeof id === "string" && id.trim() !== "");
+    if (typeof name !== "string" || !name.trim() || !validId) {
+      throw new Error(`${catalogName} response contains an invalid entry at index ${index}.`);
+    }
 
-        return { id, name: name.trim() };
-    });
+    return { id, name: name.trim() };
+  });
 }
 
 function parseWorkTypes(data: unknown): WorkType[] {
@@ -113,19 +102,19 @@ function parseTeeth(data: unknown): ToothRecord[] {
 }
 
 export default function WorksTab({ accountType, userId }: WorksTabProps) {
-    const [isCreating, setIsCreating] = useState(false);
-    const [submittedWorkId, setSubmittedWorkId] = useState<string | null>(null);
-    const [submittedWorks, setSubmittedWorks] = useState<SubmittedWorkSummary[]>([]);
-    const [successToast, setSuccessToast] = useState("");
-    const [orders, setOrders] = useState<Order[]>([]);
-    const [search, setSearch] = useState("");
-    const [statusFilter, setStatusFilter] = useState("Todos os estados");
-    const [catalogs, setCatalogs] = useState<{
-        workTypes: WorkType[];
-        teeth: ToothRecord[];
-        materials: SearchableOption[];
-        colors: SearchableOption[];
-    } | null>(null);
+  const [isCreating, setIsCreating] = useState(false);
+  const [orders, setOrders] = useState<Order[]>([]);
+  const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
+  const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState("Todos os estados");
+  const [loadError, setLoadError] = useState("");
+  const [retryCount, setRetryCount] = useState(0);
+  const [catalogs, setCatalogs] = useState<{
+    workTypes: WorkType[];
+    teeth: ToothRecord[];
+    materials: SearchableOption[];
+    colors: SearchableOption[];
+  } | null>(null);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -187,6 +176,17 @@ export default function WorksTab({ accountType, userId }: WorksTabProps) {
     return () => controller.abort();
   }, [retryCount]);
 
+  if (loadError) {
+    return (
+      <section role="alert">
+        <p>{loadError}</p>
+        <button type="button" onClick={() => setRetryCount((count) => count + 1)}>
+          Tentar novamente
+        </button>
+      </section>
+    );
+  }
+
   if (catalogs === null) {
     return <p role="status">A carregar catálogos de trabalho…</p>;
   }
@@ -201,47 +201,16 @@ export default function WorksTab({ accountType, userId }: WorksTabProps) {
         materials={catalogs.materials}
         colors={catalogs.colors}
         onCancel={() => setIsCreating(false)}
-        onSubmit={(workOrderId, createdWorks) => {
-          setSubmittedWorkId(workOrderId);
-          setSubmittedWorks(createdWorks);
-          setSuccessToast(`Encomenda ${workOrderId} e ${createdWorks.length} trabalho(s) criados com sucesso.`);
-          setIsCreating(false);
-        }}
-      />
-    );
-  }
-
-  if (loadError) {
-    return (
-      <section role="alert">
-        <p>{loadError}</p>
-        <button type="button" onClick={() => setRetryCount((count) => count + 1)}>
-          Tentar novamente
-        </button>
-      </section>
-    );
-  }
-
-  if (catalogs === null) {
-    return <p role="status">A carregar trabalhos…</p>;
-  }
-
-  if (isCreating) {
-    return (
-      <NewWork
-        accountType={accountType}
-        userId={userId}
-        workTypes={catalogs.workTypes}
-        teeth={catalogs.teeth}
-        materials={catalogs.materials.map(({ name }) => name)}
-        colors={catalogs.colors.map(({ name }) => name)}
-        onCancel={() => setIsCreating(false)}
         onSubmit={() => {
           setIsCreating(false);
-          setRetryCount((count) => count + 1); // Re-fetch orders after creation
+          setRetryCount((count) => count + 1);
         }}
       />
     );
+  }
+
+  if (selectedOrder) {
+    return <WorkDetails order={selectedOrder} onBack={() => setSelectedOrder(null)} />;
   }
 
   return (
@@ -253,9 +222,7 @@ export default function WorksTab({ accountType, userId }: WorksTabProps) {
       setSearch={setSearch}
       statusFilter={statusFilter}
       setStatusFilter={setStatusFilter}
-      onOpen={(id) => {
-        console.log("Abrir detalhe do pedido:", id);
-      }}
+      onOpen={(id) => setSelectedOrder(orders.find((order) => order.id === id) ?? null)}
       onCreate={() => setIsCreating(true)}
     />
   );
