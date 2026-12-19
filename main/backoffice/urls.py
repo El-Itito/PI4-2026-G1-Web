@@ -14,6 +14,7 @@ urlpatterns = [
     path("api/clients/", services.clients_list, name="api_clients"),
     path("api/catalogs/save/", services.catalog_save, name="api_catalog_save"),
     path("api/catalogs/", services.catalogs_list, name="api_catalogs"),
+    path("api/notifications/<str:user_id>/", services.notifications, name="api_notifications"),
     path("api/me/<str:user_id>/", services.me, name="api_me"),
     path("api/dashboard/<str:user_id>/", services.dashboard_data, name="api_dashboard"),
     path("api/work-types/", services.work_types, name="api_work_types"),

@@ -241,7 +241,7 @@ export default function BackofficeView() {
                 </div>
             </aside>
             <section className="workspace">
-                <Topbar onHome={() => setActiveTab("dashboard")} />
+                <Topbar userId={userId} onHome={() => setActiveTab("dashboard")} />
                 <div className="content">{content}</div>
             </section>
         </main>

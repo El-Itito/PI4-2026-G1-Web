@@ -632,6 +632,16 @@ ID_KEYS = {"work-types": ("workTypeId", "work_type_id"), "stages": ("stageId", "
            "stage-indexes": ("stageIndexId", "stage_index_id")}
 
 
+_last_stage_index_id = 0
+
+
+def next_stage_index_id():
+    """Como o servidor não lista as ligações, usa-se um número crescente baseado na hora."""
+    global _last_stage_index_id
+    _last_stage_index_id = max(_last_stage_index_id + 1, int(time.time()))
+    return _last_stage_index_id
+
+
 def next_id(request, path):
     """A API pede o número do novo registo: usa-se o maior existente + 1."""
     camel, snake = ID_KEYS[path]
@@ -655,6 +665,7 @@ def catalog_save(request):
     if catalogue in ("Tipos de trabalho", "Etapas"):
         body["description"] = description
     record_id = as_int(data.get("id"))
+    creating = record_id is None
     id_key = ID_KEYS[path][0]
     if record_id is None:
         record_id = next_id(request, path)
@@ -675,19 +686,49 @@ def catalog_save(request):
         ids = {pick(st, "name"): as_int(pick(st, "stageId", "stage_id"))
                for st in api_list(request, "stages", optional=True)}
         wanted = [ids[stage] for stage in stages if ids.get(stage) is not None]
-        current = sorted((i for i in api_list(request, "stage-indexes", optional=True)
-                          if as_int(pick(i, "workTypeId", "work_type_id")) == record_id),
-                         key=lambda i: as_int(pick(i, "stageIndexId", "stage_index_id")) or 0)
-        if [as_int(pick(i, "stageId", "stage_id")) for i in current] != wanted:
-            for index in current:
-                api_send(request, "DELETE", f"stage-indexes/{as_int(pick(index, 'stageIndexId', 'stage_index_id'))}")
-            try:
-                for stage_id in wanted:
-                    api_send(request, "POST", "stage-indexes",
-                             {"stageIndexId": next_id(request, "stage-indexes"), "workTypeId": record_id, "stageId": stage_id})
-            except ApiError as error:
-                if error.status == 404:
-                    raise ApiError("O tipo de trabalho foi guardado, mas a API do grupo ainda não permite "
-                                   "associar etapas (falta a rota POST /stage-indexes no servidor).", 501)
-                raise
+        # O servidor só deixa CRIAR ligações (POST /stage-indexes): não as lista nem as apaga.
+        # Por isso só se ligam as etapas quando o tipo é novo (ou se pedir "linkStages").
+        if creating or data.get("linkStages"):
+            for stage_id in wanted:
+                api_send(request, "POST", "stage-indexes",
+                         {"stageIndexId": next_stage_index_id(), "workTypeId": record_id, "stageId": stage_id})
     return {"ok": True, "id": record_id}
+
+
+# --------------------------------------------------------------------------
+# Notificações: notas novas nos trabalhos
+# --------------------------------------------------------------------------
+
+@api_json
+def notifications(request, user_id):
+    """Notas mais recentes. O cliente só vê as públicas dos seus trabalhos;
+    a equipa vê as notas escritas por outras pessoas."""
+    me_user = unwrap(api_get(request, f"users/{user_id}"))
+    account_type = pick(me_user, "accountType", "account_type", default="")
+    me_id = as_int(user_id)
+    allowed_works = None
+    if account_type == "client":
+        own = unwrap(api_get(request, f"clients/byUserId/{user_id}"))
+        own_client = as_int(pick(own, "clientId", "client_id"))
+        orders = {oid for oid, cid in order_clients(request).items() if cid == own_client}
+        allowed_works = {as_int(pick(w, "workId", "work_id")) for w in api_list(request, "works", optional=True)
+                         if as_int(pick(w, "workOrderId", "work_order_id")) in orders}
+    users = users_by_id(request)
+    items = []
+    for note in api_list(request, "notes", optional=True):
+        author = as_int(pick(note, "userId", "user_id"))
+        work_id = as_int(pick(note, "workId", "work_id"))
+        if author == me_id:
+            continue
+        if allowed_works is not None and (work_id not in allowed_works or not pick(note, "isPublic", "is_public")):
+            continue
+        items.append({
+            "id": as_int(pick(note, "noteId", "note_id")),
+            "workId": work_id,
+            "author": users.get(author, {}).get("name", "Laboratório"),
+            "content": pick(note, "content", default=""),
+            "time": pick(note, "creationDateTime", "creation_date_time", default=""),
+        })
+    items.sort(key=lambda item: item["time"] or "", reverse=True)
+    return items[:15]
+
